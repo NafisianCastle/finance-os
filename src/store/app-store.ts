@@ -9,6 +9,8 @@ interface AppState {
   hasHydrated: boolean;
   hideAmounts: boolean;
   groupId: string | null;
+  /** Last user whose onboarding was verified locally; lets later cold starts skip the Dexie check. */
+  onboardedUserId: string | null;
   setUserId: (id: string | null) => void;
   setLastSyncedAt: (at: string | null) => void;
   setPendingSyncCount: (n: number) => void;
@@ -16,6 +18,7 @@ interface AppState {
   setHasHydrated: (hydrated: boolean) => void;
   toggleHideAmounts: () => void;
   setGroupId: (groupId: string | null) => void;
+  setOnboardedUserId: (id: string | null) => void;
   /** Forget per-account sync state (group + pull checkpoint) — call on logout/reset. */
   clearSyncState: () => void;
 }
@@ -30,6 +33,7 @@ export const useAppStore = create<AppState>()(
       hasHydrated: false,
       hideAmounts: false,
       groupId: null,
+      onboardedUserId: null,
       setUserId: (userId) => set({ userId }),
       setLastSyncedAt: (lastSyncedAt) => set({ lastSyncedAt }),
       setPendingSyncCount: (pendingSyncCount) => set({ pendingSyncCount }),
@@ -37,7 +41,8 @@ export const useAppStore = create<AppState>()(
       setHasHydrated: (hasHydrated) => set({ hasHydrated }),
       toggleHideAmounts: () => set((s) => ({ hideAmounts: !s.hideAmounts })),
       setGroupId: (groupId) => set({ groupId }),
-      clearSyncState: () => set({ groupId: null, lastSyncedAt: null }),
+      setOnboardedUserId: (onboardedUserId) => set({ onboardedUserId }),
+      clearSyncState: () => set({ groupId: null, lastSyncedAt: null, onboardedUserId: null }),
     }),
     {
       name: "finance-os-app",
@@ -46,6 +51,7 @@ export const useAppStore = create<AppState>()(
         lastSyncedAt: s.lastSyncedAt,
         hideAmounts: s.hideAmounts,
         groupId: s.groupId,
+        onboardedUserId: s.onboardedUserId,
       }),
       onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
     }
