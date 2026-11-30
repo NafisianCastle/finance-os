@@ -50,6 +50,7 @@ export default function MainLayout({
   const pathname = usePathname();
   const userId = useAppStore((s) => s.userId);
   const hasHydrated = useAppStore((s) => s.hasHydrated);
+  const onboardedUserId = useAppStore((s) => s.onboardedUserId);
   const [initializing, setInitializing] = useState(true);
   // Onboarding check hits Dexie (and possibly Supabase); only worth redoing
   // when the signed-in user changes, not on every client-side navigation.
@@ -78,7 +79,8 @@ export default function MainLayout({
         return;
       }
 
-      if (checkedUserId.current === userId) {
+      if (checkedUserId.current === userId || onboardedUserId === userId) {
+        checkedUserId.current = userId;
         if (!cancelled) setInitializing(false);
         return;
       }
@@ -97,6 +99,7 @@ export default function MainLayout({
 
       if (cancelled) return;
       checkedUserId.current = userId;
+      if (profile?.onboardingComplete) useAppStore.getState().setOnboardedUserId(userId);
       if (!profile?.onboardingComplete && pathname !== "/onboarding") {
         stashInviteCode();
         router.replace("/onboarding");
@@ -109,7 +112,7 @@ export default function MainLayout({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [userId, pathname, router, hasHydrated]);
+  }, [userId, pathname, router, hasHydrated, onboardedUserId]);
 
   if (initializing) {
     return <AppLoadingScreen />;
