@@ -84,7 +84,11 @@
     "passwordTooShort": "Password must be at least {min} characters.",
     "resetLinkInvalid": "This reset link is invalid or has expired. Request a new one from the login page.",
     "verifyingResetLink": "Verifying reset link…",
-    "backToLogin": "Back to login"
+    "backToLogin": "Back to login",
+    "continueWithGoogle": "Continue with Google",
+    "signUpWithGoogle": "Sign up with Google",
+    "orDivider": "or",
+    "googleSignInFailed": "Google sign-in failed. Please try again."
   },
   "Settings": {
     "title": "Settings",

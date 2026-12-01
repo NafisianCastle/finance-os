@@ -84,7 +84,11 @@
     "passwordTooShort": "পাসওয়ার্ড কমপক্ষে {min} অক্ষরের হতে হবে।",
     "resetLinkInvalid": "এই রিসেট লিংকটি অবৈধ বা মেয়াদোত্তীর্ণ। লগইন পেজ থেকে নতুন লিংক চান।",
     "verifyingResetLink": "রিসেট লিংক যাচাই করা হচ্ছে…",
-    "backToLogin": "লগইনে ফিরে যান"
+    "backToLogin": "লগইনে ফিরে যান",
+    "continueWithGoogle": "Google দিয়ে চালিয়ে যান",
+    "signUpWithGoogle": "Google দিয়ে সাইন আপ করুন",
+    "orDivider": "অথবা",
+    "googleSignInFailed": "Google সাইন-ইন ব্যর্থ হয়েছে। আবার চেষ্টা করুন।"
   },
   "Settings": {
     "title": "সেটিংস",
