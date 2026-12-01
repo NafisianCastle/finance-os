@@ -1,0 +1,389 @@
+import { v4 as uuid } from "uuid";
+import { getDb } from "@/infrastructure/db/dexie/database";
+import { isVisible, scoped } from "@/infrastructure/db/dexie/helpers";
+import { enqueueSync } from "@/infrastructure/sync/sync-queue";
+import { addTransaction, updateTransaction } from "@/application/transactions";
+import { TX_TYPES } from "@/lib/constants";
+import type { ShoppingList, ShoppingListItem, Transaction } from "@/infrastructure/db/dexie/schema";
+
+/*
+ * Group scoping conventions in this module:
+ * - createShoppingList's trailing `groupId` is the group to share the new list
+ *   with (null = personal).
+ * - Every other function's trailing `groupId` is the viewer's current group,
+ *   used for the isVisible check. Items and checkout transactions always
+ *   inherit their list's groupId.
+ * - Functions whose legacy signature had no userId (updateShoppingListItem,
+ *   deleteShoppingListItem, deleteShoppingList) take an optional trailing
+ *   `userId`; when it's omitted the visibility check is skipped (legacy
+ *   callers). New callers should always pass userId + groupId.
+ */
+
+const DEFAULT_ITEM_CATEGORY_ID = "food";
+
+/** Key identifying one checkout transaction: one per distinct (account, category). */
+export function checkoutGroupKey(accountId: string, categoryId: string) {
+  return `${accountId}|${categoryId}`;
+}
+
+/** Full remote `shopping_lists` row (snake_case) for an upsert. */
+export function toShoppingListPayload(list: ShoppingList): Record<string, unknown> {
+  return {
+    id: list.id,
+    user_id: list.userId,
+    group_id: list.groupId ?? null,
+    name: list.name,
+    status: list.status,
+    linked_transaction_id: list.linkedTransactionId ?? null,
+    linked_transaction_ids: list.linkedTransactionIds ?? null,
+  };
+}
+
+/** Full remote `shopping_list_items` row (snake_case) for an upsert. */
+export function toShoppingListItemPayload(item: ShoppingListItem): Record<string, unknown> {
+  return {
+    id: item.id,
+    user_id: item.userId,
+    group_id: item.groupId ?? null,
+    list_id: item.listId,
+    name: item.name,
+    category_id: item.categoryId ?? null,
+    account_id: item.accountId ?? null,
+    quantity: item.quantity ?? null,
+    unit: item.unit ?? null,
+    estimated_price_poisha: item.estimatedPricePoisha ?? null,
+    actual_price_poisha: item.actualPricePoisha ?? null,
+    checked: item.checked,
+    sort_order: item.sortOrder,
+  };
+}
+
+function canAccess(row: { userId: string; groupId?: string | null; deletedAt?: string | null } | undefined, userId: string | undefined, groupId: string | null) {
+  if (!row || row.deletedAt) return false;
+  return userId === undefined || isVisible(row, userId, groupId);
+}
+
+/** Shopping lists visible to the user: own personal + shared with `groupId`. */
+export async function listShoppingLists(userId: string, groupId: string | null = null) {
+  return scoped(getDb().shoppingLists, userId, groupId).toArray();
+}
+
+/** Non-deleted items of a list, in sort order. */
+export async function listShoppingListItems(listId: string) {
+  const items = await getDb()
+    .shoppingListItems.where("listId")
+    .equals(listId)
+    .filter((i) => !i.deletedAt)
+    .toArray();
+  return items.sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+/** Creates a list; `groupId` is the group to share it with (null = personal). */
+export async function createShoppingList(userId: string, name: string, groupId: string | null = null) {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const list: ShoppingList = {
+    id: uuid(),
+    userId,
+    groupId,
+    name,
+    status: "active",
+    createdAt: now,
+    updatedAt: now,
+    syncStatus: "pending",
+  };
+  await db.shoppingLists.put(list);
+  await enqueueSync("shopping_lists", list.id, "upsert", toShoppingListPayload(list));
+  return list;
+}
+
+/** Renames a visible list (active or completed). */
+export async function renameShoppingList(userId: string, listId: string, name: string, groupId: string | null = null) {
+  const db = getDb();
+  const list = await db.shoppingLists.get(listId);
+  const trimmed = name.trim();
+  if (!canAccess(list, userId, groupId) || !trimmed) return;
+  const updated: ShoppingList = { ...list!, name: trimmed, updatedAt: new Date().toISOString(), syncStatus: "pending" };
+  await db.shoppingLists.put(updated);
+  await enqueueSync("shopping_lists", listId, "upsert", toShoppingListPayload(updated));
+  return updated;
+}
+
+/**
+ * Appends an item to a visible list. The item inherits the list's groupId.
+ * sortOrder = 1 + the highest sortOrder among non-deleted items, so deleted
+ * items don't leave gaps that later collide. Returns undefined when the list
+ * exists but isn't visible to the user.
+ */
+export async function addShoppingListItem(
+  userId: string,
+  listId: string,
+  data: {
+    name: string;
+    categoryId?: string;
+    accountId?: string;
+    quantity?: number;
+    unit?: string;
+    estimatedPricePoisha?: number;
+  },
+  groupId: string | null = null
+) {
+  const db = getDb();
+  const list = await db.shoppingLists.get(listId);
+  if (list && !isVisible(list, userId, groupId)) return undefined;
+  const now = new Date().toISOString();
+  const existing = await db.shoppingListItems
+    .where("listId")
+    .equals(listId)
+    .filter((i) => !i.deletedAt)
+    .toArray();
+  const sortOrder = existing.reduce((max, i) => Math.max(max, i.sortOrder + 1), 0);
+  const item: ShoppingListItem = {
+    id: uuid(),
+    userId,
+    groupId: list?.groupId ?? null,
+    listId,
+    name: data.name,
+    categoryId: data.categoryId,
+    accountId: data.accountId,
+    quantity: data.quantity,
+    unit: data.unit,
+    estimatedPricePoisha: data.estimatedPricePoisha,
+    actualPricePoisha: null,
+    checked: false,
+    sortOrder,
+    createdAt: now,
+    updatedAt: now,
+    syncStatus: "pending",
+  };
+  await db.shoppingListItems.put(item);
+  await enqueueSync("shopping_list_items", item.id, "upsert", toShoppingListItemPayload(item));
+  return item;
+}
+
+/** Edits an item (name, price, check state, category, account, quantity, unit); author and groupId are kept. */
+export async function updateShoppingListItem(
+  itemId: string,
+  data: Partial<
+    Pick<
+      ShoppingListItem,
+      "checked" | "actualPricePoisha" | "name" | "estimatedPricePoisha" | "categoryId" | "accountId" | "quantity" | "unit"
+    >
+  >,
+  userId?: string,
+  groupId: string | null = null
+) {
+  const db = getDb();
+  const existing = await db.shoppingListItems.get(itemId);
+  if (!existing || !canAccess(existing, userId, groupId)) return;
+  if (data.name !== undefined && !data.name.trim()) return;
+  const now = new Date().toISOString();
+  const item: ShoppingListItem = {
+    ...existing,
+    ...data,
+    ...(data.name !== undefined ? { name: data.name.trim() } : {}),
+    id: existing.id,
+    userId: existing.userId,
+    groupId: existing.groupId ?? null,
+    listId: existing.listId,
+    updatedAt: now,
+    syncStatus: "pending",
+  };
+  await db.shoppingListItems.put(item);
+  await enqueueSync("shopping_list_items", item.id, "upsert", toShoppingListItemPayload(item));
+  return item;
+}
+
+/**
+ * Soft-deletes an item. Checked items can be deleted too; when the list was
+ * already checked out, the item's checkout transaction is recomputed so its
+ * amount and line items no longer include it.
+ */
+export async function deleteShoppingListItem(itemId: string, userId?: string, groupId: string | null = null) {
+  const db = getDb();
+  const item = await db.shoppingListItems.get(itemId);
+  if (!item || !canAccess(item, userId, groupId)) return false;
+  const now = new Date().toISOString();
+  await db.shoppingListItems.update(itemId, { deletedAt: now, updatedAt: now });
+  await enqueueSync("shopping_list_items", itemId, "delete", { id: itemId });
+
+  if (item.checked) {
+    const list = await db.shoppingLists.get(item.listId);
+    if (list?.status === "completed") {
+      await recomputeCheckoutTransaction(userId ?? item.userId, list, item, groupId ?? list.groupId ?? null);
+    }
+  }
+  return true;
+}
+
+/**
+ * Collapses the checked items of a shopping list into one expense
+ * transaction per distinct (account, category) pair — so a single trip that
+ * mixes categories (e.g. groceries + electronics) or payment methods (cash +
+ * card) doesn't get forced into one bucket. Items missing their own
+ * account/category fall back to defaultAccountId / "food", and that resolved
+ * account/category is written back onto the item so later price edits find
+ * the right transaction. Items missing a price are skipped from the total
+ * (and line items) so the trip can still be closed out at the market; their
+ * price can be filled in later via priceItemAfterCheckout. Transactions
+ * inherit the list's groupId.
+ */
+export async function finishShoppingList(
+  userId: string,
+  listId: string,
+  defaultAccountId: string,
+  groupId: string | null = null
+) {
+  const db = getDb();
+  const list = await db.shoppingLists.get(listId);
+  if (!list || !isVisible(list, userId, groupId)) return;
+
+  const items = await db.shoppingListItems
+    .where("listId")
+    .equals(listId)
+    .filter((i) => !i.deletedAt && i.checked)
+    .toArray();
+
+  const groups = new Map<string, { accountId: string; categoryId: string; items: ShoppingListItem[] }>();
+  for (const item of items) {
+    const accountId = item.accountId ?? defaultAccountId;
+    const categoryId = item.categoryId ?? DEFAULT_ITEM_CATEGORY_ID;
+    if (item.accountId !== accountId || item.categoryId !== categoryId) {
+      await updateShoppingListItem(item.id, { accountId, categoryId });
+    }
+    const key = checkoutGroupKey(accountId, categoryId);
+    if (!groups.has(key)) groups.set(key, { accountId, categoryId, items: [] });
+    groups.get(key)!.items.push(item);
+  }
+
+  const date = new Date().toISOString().slice(0, 10);
+  const txIds: string[] = [];
+  for (const group of groups.values()) {
+    const priced = group.items.filter((i) => typeof i.actualPricePoisha === "number" && i.actualPricePoisha! > 0);
+    const amountPoisha = priced.reduce((sum, i) => sum + (i.actualPricePoisha ?? 0), 0);
+    const tx = await addTransaction(
+      userId,
+      {
+        type: TX_TYPES.EXPENSE,
+        amountPoisha,
+        accountId: group.accountId,
+        categoryId: group.categoryId,
+        date,
+        merchant: list.name,
+        lineItems: priced.map((i) => ({ name: i.name, amountPoisha: i.actualPricePoisha!, categoryId: i.categoryId })),
+      },
+      list.groupId ?? null
+    );
+    txIds.push(tx.id);
+  }
+
+  const now = new Date().toISOString();
+  const updated: ShoppingList = {
+    ...list,
+    status: "completed",
+    linkedTransactionId: txIds[0] ?? null,
+    linkedTransactionIds: txIds,
+    updatedAt: now,
+    syncStatus: "pending",
+  };
+  await db.shoppingLists.put(updated);
+  await enqueueSync("shopping_lists", listId, "upsert", toShoppingListPayload(updated));
+
+  return txIds;
+}
+
+/**
+ * Finds the checkout transaction an item belongs to and recomputes its
+ * amount + line items from the list's current checked, non-deleted items.
+ * The item's own account is used when known; legacy items checked out
+ * before accounts were written back fall back to matching by category alone.
+ */
+async function recomputeCheckoutTransaction(
+  userId: string,
+  list: ShoppingList,
+  item: ShoppingListItem,
+  groupId: string | null
+) {
+  const db = getDb();
+  const txIds = list.linkedTransactionIds ?? (list.linkedTransactionId ? [list.linkedTransactionId] : []);
+  if (txIds.length === 0) return;
+
+  const itemCategoryId = item.categoryId ?? DEFAULT_ITEM_CATEGORY_ID;
+  const candidateTxs = (await Promise.all(txIds.map((id) => db.transactions.get(id)))).filter(
+    (tx): tx is Transaction => !!tx && !tx.deletedAt
+  );
+  const tx = item.accountId
+    ? candidateTxs.find((t) => t.accountId === item.accountId && t.categoryId === itemCategoryId)
+    : candidateTxs.find((t) => t.categoryId === itemCategoryId) ?? (candidateTxs.length === 1 ? candidateTxs[0] : undefined);
+  if (!tx) return;
+
+  const items = await db.shoppingListItems
+    .where("listId")
+    .equals(item.listId)
+    .filter(
+      (i) =>
+        !i.deletedAt &&
+        i.checked &&
+        (i.accountId ?? tx.accountId) === tx.accountId &&
+        (i.categoryId ?? DEFAULT_ITEM_CATEGORY_ID) === tx.categoryId
+    )
+    .toArray();
+  const priced = items.filter((i) => typeof i.actualPricePoisha === "number" && i.actualPricePoisha! > 0);
+  const amountPoisha = priced.reduce((sum, i) => sum + (i.actualPricePoisha ?? 0), 0);
+
+  await updateTransaction(
+    userId,
+    tx.id,
+    {
+      type: tx.type,
+      amountPoisha,
+      accountId: tx.accountId,
+      toAccountId: tx.toAccountId,
+      categoryId: tx.categoryId,
+      date: tx.date,
+      note: tx.note,
+      tags: tx.tags,
+      merchant: tx.merchant,
+      recurringId: tx.recurringId,
+      lineItems: priced.map((i) => ({ name: i.name, amountPoisha: i.actualPricePoisha!, categoryId: i.categoryId })),
+    },
+    groupId
+  );
+}
+
+/** Re-syncs a checked item's price after the trip was already finished, and keeps that item's group transaction's amount + line items in step. */
+export async function priceItemAfterCheckout(
+  userId: string,
+  itemId: string,
+  actualPricePoisha: number,
+  groupId: string | null = null
+) {
+  const item = await updateShoppingListItem(itemId, { actualPricePoisha }, userId, groupId);
+  if (!item) return;
+  const list = await getDb().shoppingLists.get(item.listId);
+  if (!list) return;
+  await recomputeCheckoutTransaction(userId, list, item, groupId);
+}
+
+/**
+ * Soft-deletes a list (active or completed) and its items. A completed
+ * list's checkout transactions are real spending and are kept.
+ */
+export async function deleteShoppingList(listId: string, userId?: string, groupId: string | null = null) {
+  const db = getDb();
+  const list = await db.shoppingLists.get(listId);
+  if (!list || !canAccess(list, userId, groupId)) return false;
+  const now = new Date().toISOString();
+  await db.shoppingLists.update(listId, { deletedAt: now, updatedAt: now });
+  await enqueueSync("shopping_lists", listId, "delete", { id: listId });
+  const items = await db.shoppingListItems
+    .where("listId")
+    .equals(listId)
+    .filter((i) => !i.deletedAt)
+    .toArray();
+  for (const item of items) {
+    await db.shoppingListItems.update(item.id, { deletedAt: now, updatedAt: now });
+    await enqueueSync("shopping_list_items", item.id, "delete", { id: item.id });
+  }
+  return true;
+}
