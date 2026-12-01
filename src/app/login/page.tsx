@@ -1,5 +1,6 @@
 "use client";
 
+import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -42,7 +43,11 @@ export default function LoginPage() {
       if (data.session?.user?.id) {
         setUserId(data.session.user.id);
         router.replace(consumePostAuthPath());
+        return;
       }
+      // Supabase sends a cancelled/failed OAuth attempt back with ?error_description=
+      const oauthError = new URLSearchParams(window.location.search).get("error_description");
+      if (oauthError) setError(oauthError);
     }
 
     restoreSession();
@@ -111,7 +116,8 @@ export default function LoginPage() {
         <CardHeader>
           <CardTitle className="text-2xl">{t("login")}</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          <GoogleSignInButton label={t("continueWithGoogle")} onError={setError} />
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">{t("email")}</Label>
