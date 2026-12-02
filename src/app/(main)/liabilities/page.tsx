@@ -10,6 +10,8 @@ import { AmountInput } from "@/components/ui/amount-input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Sheet } from "@/components/ui/sheet";
+import { Plus as PlusIcon } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { SharedChip, SharedToggle } from "@/components/shared-toggle";
@@ -40,6 +42,7 @@ export default function LiabilitiesPage() {
   const [purpose, setPurpose] = useState("");
   const [shared, setShared] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [returningId, setReturningId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -58,6 +61,7 @@ export default function LiabilitiesPage() {
   }, [userId, groupId]);
 
   function resetForm() {
+    setFormOpen(false);
     setEditingId(null);
     setOwner("");
     setAmount("");
@@ -69,7 +73,7 @@ export default function LiabilitiesPage() {
     setOwner(h.owner);
     setAmount(String(toMajor(h.amountPoisha)));
     setPurpose(h.purpose ?? "");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setFormOpen(true);
   }
 
   async function saveHeld() {
@@ -144,8 +148,19 @@ export default function LiabilitiesPage() {
         {t("description")}
       </p>
       <div className="space-y-4">
-        <Card>
-          <CardContent className="pt-4 space-y-3">
+        <div className="flex justify-end">
+          <Button onClick={() => setFormOpen(true)}>
+            <PlusIcon className="h-4 w-4" />
+            {t("newHeld")}
+          </Button>
+        </div>
+        <Sheet
+          open={formOpen}
+          onOpenChange={(o) => (o ? setFormOpen(true) : resetForm())}
+          title={editingId ? t("editHeld") : t("recordHeldMoney")}
+          
+        >
+          <div className="space-y-3 pt-1">
             {editingId && <p className="text-sm font-medium">{t("editHeld")}</p>}
             <div className="space-y-2">
               <Label htmlFor="held-owner">{t("owner")}</Label>
@@ -160,20 +175,23 @@ export default function LiabilitiesPage() {
               <Input id="held-purpose" value={purpose} onChange={(e) => setPurpose(e.target.value)} />
             </div>
             {!editingId && <SharedToggle checked={shared} onChange={setShared} />}
-            <div className="flex gap-2">
-              <Button onClick={saveHeld} className="flex-1" loading={isAdding}>
+            <Button onClick={saveHeld} className="w-full" loading={isAdding}>
                 {editingId ? t("save") : t("recordHeldMoney")}
               </Button>
-              {editingId && (
-                <Button variant="ghost" onClick={resetForm}>
-                  {t("cancel")}
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+          </div>
+        </Sheet>
         {items.length === 0 && (
-          <EmptyState icon={Wallet} title={t("emptyTitle")} description={t("emptyDescription")} />
+          <EmptyState
+            icon={Wallet}
+            title={t("emptyTitle")}
+            description={t("emptyDescription")}
+            action={
+              <Button onClick={() => setFormOpen(true)}>
+                <PlusIcon className="h-4 w-4" />
+                {t("newHeld")}
+              </Button>
+            }
+          />
         )}
         {items.map((h) => (
           <Card key={h.id}>

@@ -267,7 +267,7 @@ export default function DashboardPage() {
             </div>
             {hasActivity || liquid > 0 ? (
               <>
-                <p className="mt-2 text-4xl font-bold">~{format(pace.dailyPoisha)}</p>
+                <p className="mt-2 text-4xl font-bold">~{format(Math.round(pace.dailyPoisha / 1000) * 1000)}</p>
                 <p className="text-sm opacity-90">{t("paceLine", { days: daysLeftInMonth(now) })}</p>
                 <div className="mt-4 grid grid-cols-3 gap-2 border-t border-primary-foreground/20 pt-3 text-sm">
                   <div>
@@ -296,7 +296,7 @@ export default function DashboardPage() {
                     <div className="flex justify-between gap-3"><dt>{t("calcHave")}</dt><dd>{format(liquid)}</dd></div>
                     <div className="flex justify-between gap-3"><dt>− {t("calcBills")}</dt><dd>{format(billsDue)}</dd></div>
                     <div className="flex justify-between gap-3 border-t border-primary-foreground/20 pt-1 font-semibold"><dt>{t("calcFree")}</dt><dd>{format(pace.freePoisha)}</dd></div>
-                    <div className="flex justify-between gap-3"><dt>{t("calcDays", { days: daysLeftInMonth(now) })}</dt><dd>~{format(pace.dailyPoisha)}</dd></div>
+                    <div className="flex justify-between gap-3"><dt>{t("calcDays", { days: daysLeftInMonth(now) })}</dt><dd>~{format(Math.round(pace.dailyPoisha / 1000) * 1000)}</dd></div>
                   </dl>
                 )}
               </>

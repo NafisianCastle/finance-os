@@ -13,6 +13,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { SharedChip, SharedToggle } from "@/components/shared-toggle";
@@ -28,7 +29,7 @@ import {
   listGoals,
   updateGoal,
 } from "@/application/goals";
-import { Target } from "lucide-react";
+import { Plus, Target } from "lucide-react";
 
 export default function GoalsPage() {
   const userId = useAppStore((s) => s.userId);
@@ -45,6 +46,7 @@ export default function GoalsPage() {
   const [deadline, setDeadline] = useState("");
   const [shared, setShared] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [contributingId, setContributingId] = useState<string | null>(null);
@@ -67,6 +69,7 @@ export default function GoalsPage() {
   }, [userId, groupId]);
 
   function resetForm() {
+    setFormOpen(false);
     setEditingId(null);
     setName("");
     setTarget("");
@@ -78,7 +81,7 @@ export default function GoalsPage() {
     setName(g.name);
     setTarget(String(toMajor(g.targetPoisha)));
     setDeadline(g.deadline ?? "");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setFormOpen(true);
   }
 
   async function saveGoal() {
@@ -183,9 +186,18 @@ export default function GoalsPage() {
     <AppShell title={t("title")}>
       <PlanTabs />
       <div className="space-y-4">
-        <Card>
-          <CardContent className="pt-4 space-y-3">
-            {editingId && <p className="text-sm font-medium">{t("editGoal")}</p>}
+        <div className="flex justify-end">
+          <Button onClick={() => setFormOpen(true)}>
+            <Plus className="h-4 w-4" />
+            {t("newGoal")}
+          </Button>
+        </div>
+        <Sheet
+          open={formOpen}
+          onOpenChange={(o) => (o ? setFormOpen(true) : resetForm())}
+          title={editingId ? t("editGoal") : t("addGoal")}
+        >
+          <div className="space-y-3 pt-1">
             <div className="space-y-2">
               <Label htmlFor="goal-name">{t("nameLabel")}</Label>
               <Input id="goal-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("namePlaceholder")} />
@@ -199,18 +211,11 @@ export default function GoalsPage() {
               <Input id="goal-deadline" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
             </div>
             {!editingId && <SharedToggle checked={shared} onChange={setShared} />}
-            <div className="flex gap-2">
-              <Button onClick={saveGoal} className="flex-1" loading={saving}>
-                {editingId ? t("save") : t("addGoal")}
-              </Button>
-              {editingId && (
-                <Button variant="ghost" onClick={resetForm}>
-                  {t("cancel")}
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+            <Button onClick={saveGoal} className="w-full" loading={saving}>
+              {editingId ? t("save") : t("addGoal")}
+            </Button>
+          </div>
+        </Sheet>
         {goals === null ? (
           <div className="space-y-3">
             <Skeleton className="h-24 w-full" />
@@ -221,6 +226,12 @@ export default function GoalsPage() {
             icon={Target}
             title={t("emptyTitle")}
             description={t("emptyDescription")}
+            action={
+              <Button onClick={() => setFormOpen(true)}>
+                <Plus className="h-4 w-4" />
+                {t("newGoal")}
+              </Button>
+            }
           />
         ) : (
           goals.map((g) => {

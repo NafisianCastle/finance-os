@@ -379,7 +379,11 @@
     "budgetAdded": "Budget added.",
     "budgetExistsShared": "This category already has a shared household budget this month. Edit that one instead.",
     "budgetExistsPersonal": "You already have a personal budget for this category this month. Edit or remove it first.",
-    "noBudgetsTitle": "No budget for this month"
+    "noBudgetsTitle": "No budget for this month",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "pastMonthReadOnly": "Past months are read-only.",
+    "setOneMyself": "Set one myself"
   },
   "Debt": {
     "title": "Debt",
@@ -423,7 +427,8 @@
     "emptyTitle": "Nothing owed",
     "emptyDescription": "Borrowed from family or a bank? Track what is left and when it is due.",
     "actionFailed": "Something went wrong. Please try again.",
-    "repaymentNote": "Debt repayment — {name}"
+    "repaymentNote": "Debt repayment — {name}",
+    "newDebt": "New debt"
   },
   "Goals": {
     "title": "Goals",
@@ -460,7 +465,8 @@
     "goalDeleted": "Goal \"{name}\" deleted.",
     "deleteGoalTitle": "Delete goal \"{name}\"?",
     "deleteGoalDescription": "Contributions already recorded stay in your transactions.",
-    "actionFailed": "Something went wrong. Please try again."
+    "actionFailed": "Something went wrong. Please try again.",
+    "newGoal": "New goal"
   },
   "Investments": {
     "title": "Investments",
@@ -475,7 +481,7 @@
     "worstPerformers": "Worst performers",
     "noPerformanceData": "No performance data yet",
     "last6Months": "Last 6 months",
-    "newInvestment": "New investment",
+    "newInvestment": "Add investment",
     "projectAssetName": "Project / asset name",
     "projectNamePlaceholder": "Shop expansion",
     "investorNameLabel": "Investor name (optional)",
@@ -577,7 +583,8 @@
     "emptyTitle": "Nothing lent",
     "emptyDescription": "Lent money to a friend? Record it so you remember to collect it.",
     "actionFailed": "Something went wrong. Please try again.",
-    "recoveryNote": "Loan recovery — {name}"
+    "recoveryNote": "Loan recovery — {name}",
+    "newLoan": "New loan"
   },
   "Liabilities": {
     "title": "Held for others",
@@ -604,7 +611,8 @@
     "delete": "Delete",
     "emptyTitle": "No held money",
     "emptyDescription": "When someone leaves money with you, record it here so it isn't counted as yours to spend.",
-    "actionFailed": "Something went wrong. Please try again."
+    "actionFailed": "Something went wrong. Please try again.",
+    "newHeld": "Record held money"
   },
   "SmartBuy": {
     "title": "Smart Buy",
@@ -778,7 +786,8 @@
     "emptyTitle": "Nothing upcoming",
     "emptyDescription": "Add rent, bills or salary so we can remind you and you can confirm with one tap.",
     "amountMustBePositive": "Amount must be greater than zero.",
-    "selectAccount": "Select an account."
+    "selectAccount": "Select an account.",
+    "newPlan": "Add rent or bill"
   },
   "ShoppingLists": {
     "title": "Shopping lists",

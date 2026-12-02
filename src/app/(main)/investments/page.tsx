@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Sheet } from "@/components/ui/sheet";
+import { Plus as PlusIcon } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { SharedChip, SharedToggle } from "@/components/shared-toggle";
@@ -126,6 +128,7 @@ export default function InvestmentsPage() {
   const [eventAmountMode, setEventAmountMode] = useState<"amount" | "percent">("amount");
   const [eventDate, setEventDate] = useState(new Date().toISOString().slice(0, 10));
   const [isCreating, setIsCreating] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
   const [isAddingEvent, setIsAddingEvent] = useState(false);
   const [shared, setShared] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -181,6 +184,7 @@ export default function InvestmentsPage() {
       }, shared ? groupId : null);
       setName(""); setInvestor(""); setInvested(""); setDeclaredProfit(""); setDeclaredProfitMode("amount"); setEndDate("");
       setQuantity(""); setPricePerUnit(""); setInterestRatePct("");
+      setFormOpen(false);
       await load();
       toast(t("investmentAdded", { name: trimmedName }), "success");
     } catch {
@@ -434,12 +438,14 @@ export default function InvestmentsPage() {
           </Card>
         )}
 
-        {/* New investment form */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{t("newInvestment")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
+        <div className="flex justify-end">
+          <Button onClick={() => setFormOpen(true)}>
+            <PlusIcon className="h-4 w-4" />
+            {t("newInvestment")}
+          </Button>
+        </div>
+        <Sheet open={formOpen} onOpenChange={setFormOpen} title={t("newInvestment")} fullScreen>
+          <div className="space-y-3 pt-1">
             <div className="space-y-2">
               <Label>{t("projectAssetName")}</Label>
               <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("projectNamePlaceholder")} />
@@ -555,12 +561,22 @@ export default function InvestmentsPage() {
             </div>
             <SharedToggle checked={shared} onChange={setShared} />
             <Button onClick={handleCreate} className="w-full" loading={isCreating}>{t("addInvestment")}</Button>
-          </CardContent>
-        </Card>
+          </div>
+        </Sheet>
 
         {/* Investment list */}
         {rows.length === 0 && (
-          <EmptyState icon={TrendingUp} title={t("emptyTitle")} description={t("emptyDescription")} />
+          <EmptyState
+            icon={TrendingUp}
+            title={t("emptyTitle")}
+            description={t("emptyDescription")}
+            action={
+              <Button onClick={() => setFormOpen(true)}>
+                <PlusIcon className="h-4 w-4" />
+                {t("newInvestment")}
+              </Button>
+            }
+          />
         )}
         {rows.map(({ investment: inv, metrics: m, events }) => (
           <Card key={inv.id} className={m.isLoss ? "border-destructive/40" : ""}>

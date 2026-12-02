@@ -97,6 +97,23 @@ export function QuickAddSheet() {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  // Deep link (PWA shortcut / widgets): /dashboard?add=1&type=expense&amount=450&category=food
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (!q.get("add")) return;
+    const type = q.get("type");
+    useUiStore.getState().openQuickAdd({
+      type: type === "income" || type === "transfer" ? type : "expense",
+      amount: q.get("amount") ?? undefined,
+      categoryId: q.get("category") ?? undefined,
+      accountId: q.get("account") ?? undefined,
+      note: q.get("note") ?? undefined,
+    });
+    const url = new URL(window.location.href);
+    ["add", "type", "amount", "category", "account", "note"].forEach((k) => url.searchParams.delete(k));
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }, []);
+
   // Reset and load defaults every time the sheet opens.
   useEffect(() => {
     if (!open || !userId) return;

@@ -11,6 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Sheet } from "@/components/ui/sheet";
+import { Plus as PlusIcon } from "lucide-react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { SharedChip, SharedToggle } from "@/components/shared-toggle";
 import { useAppStore } from "@/store/app-store";
@@ -53,6 +55,7 @@ export default function DebtPage() {
   const [interestRate, setInterestRate] = useState("");
   const [shared, setShared] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [repayingId, setRepayingId] = useState<string | null>(null);
   const [repayAmount, setRepayAmount] = useState("");
@@ -110,6 +113,7 @@ export default function DebtPage() {
   }
 
   function resetForm() {
+    setFormOpen(false);
     setEditingId(null);
     setLender("");
     setAmount("");
@@ -123,7 +127,7 @@ export default function DebtPage() {
     setAmount(String(toMajor(d.principalPoisha)));
     setInterestRate(d.interestRate != null ? String(d.interestRate) : "");
     setDueDate(d.dueDate ?? "");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setFormOpen(true);
   }
 
   async function saveDebt() {
@@ -242,12 +246,19 @@ export default function DebtPage() {
           </Card>
         )}
 
-        {/* Add / edit debt form */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{editingId ? t("editDebt") : t("addDebt")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
+        <div className="flex justify-end">
+          <Button onClick={() => setFormOpen(true)}>
+            <PlusIcon className="h-4 w-4" />
+            {t("newDebt")}
+          </Button>
+        </div>
+        <Sheet
+          open={formOpen}
+          onOpenChange={(o) => (o ? setFormOpen(true) : resetForm())}
+          title={editingId ? t("editDebt") : t("addDebt")}
+          
+        >
+          <div className="space-y-3 pt-1">
             <div className="space-y-2">
               <Label htmlFor="debt-lender">{t("lender")}</Label>
               <Input id="debt-lender" value={lender} onChange={(e) => setLender(e.target.value)} />
@@ -273,22 +284,24 @@ export default function DebtPage() {
               <Input id="debt-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </div>
             {!editingId && <SharedToggle checked={shared} onChange={setShared} />}
-            <div className="flex gap-2">
-              <Button onClick={saveDebt} className="flex-1" loading={isAdding}>
+            <Button onClick={saveDebt} className="w-full" loading={isAdding}>
                 {editingId ? t("save") : t("addDebt")}
               </Button>
-              {editingId && (
-                <Button variant="ghost" onClick={resetForm}>
-                  {t("cancel")}
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
+          </div>
+        </Sheet>
         {/* Debt list */}
         {debts.length === 0 && (
-          <EmptyState icon={HandCoins} title={t("emptyTitle")} description={t("emptyDescription")} />
+          <EmptyState
+            icon={HandCoins}
+            title={t("emptyTitle")}
+            description={t("emptyDescription")}
+            action={
+              <Button onClick={() => setFormOpen(true)}>
+                <PlusIcon className="h-4 w-4" />
+                {t("newDebt")}
+              </Button>
+            }
+          />
         )}
         {debts.map((d) => {
           const isOverdue = d.dueDate && d.dueDate < today && d.status === DEBT_STATUS.ACTIVE;

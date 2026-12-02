@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { SharedChip, SharedToggle } from "@/components/shared-toggle";
@@ -25,11 +26,12 @@ import { enqueueSync, pullRemoteChanges } from "@/infrastructure/sync/sync-queue
 import { TX_TYPES } from "@/lib/constants";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import { cn, ymKey } from "@/lib/utils";
-import { useAppStore } from "@/store/app-store";
-import { endOfMonth, isWithinInterval, parseISO, startOfMonth } from "date-fns";
-import { PieChart } from "lucide-react";
+import { LOCAL_USER_ID, useAppStore } from "@/store/app-store";
+import { addMonths, endOfMonth, isWithinInterval, parseISO, startOfMonth } from "date-fns";
+import { ChevronLeft, ChevronRight, PieChart } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { localeWithDigits } from "@/lib/digits";
 import { v4 as uuid } from "uuid";
 
 /** Full remote `budgets` row (snake_case) for an upsert — includes user_id + group_id. */
@@ -61,7 +63,8 @@ function budgetHealthColor(score: number) {
 
 export default function BudgetsPage() {
   const t = useTranslations("Budgets");
-  const { format, toMinor, toMajor, currencyCode } = useCurrencyFormatter();
+  const locale = useLocale();
+  const { format, toMinor, toMajor, currencyCode, digits } = useCurrencyFormatter();
   const userId = useAppStore((s) => s.userId);
   const groupId = useAppStore((s) => s.groupId);
   const categoryName = useCategoryName();
@@ -77,6 +80,8 @@ export default function BudgetsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editAmountBdt, setEditAmountBdt] = useState<string>("");
   const [adding, setAdding] = useState(false);
+  /** 0 = this month, -1 = last month, ... Past months are read-only. */
+  const [monthOffset, setMonthOffset] = useState(0);
   const [newCategoryId, setNewCategoryId] = useState("");
   const [newAmountBdt, setNewAmountBdt] = useState("");
   const [shared, setShared] = useState(true);
@@ -89,7 +94,8 @@ export default function BudgetsPage() {
   async function load() {
     if (!userId) return;
     const db = getDb();
-    const ym = ymKey();
+    const viewDate = addMonths(new Date(), monthOffset);
+    const ym = ymKey(viewDate);
 
     // Pull before reading local budgets — on a fresh browser the local cache
     // is empty, and without this, applySuggestions/addBudget below would
@@ -101,7 +107,7 @@ export default function BudgetsPage() {
     // This pull never advances the lastSyncedAt checkpoint (SyncOnFocus owns
     // that), so a failed table pull is harmless here — the duplicate guard
     // below then just works from the local cache.
-    if (isSupabaseConfigured()) {
+    if (isSupabaseConfigured() && userId !== LOCAL_USER_ID) {
       try {
         const localBudgetCount = await scoped(db.budgets, userId, groupId).count();
         const lastSyncedAt = localBudgetCount === 0 ? null : useAppStore.getState().lastSyncedAt;
@@ -130,8 +136,8 @@ export default function BudgetsPage() {
     setBudgets(b);
 
     const txs = await scoped(db.transactions, userId, groupId).toArray();
-    const start = startOfMonth(new Date());
-    const end = endOfMonth(new Date());
+    const start = startOfMonth(viewDate);
+    const end = endOfMonth(viewDate);
     const spent: Record<string, number> = {};
     for (const tx of txs) {
       if (tx.type !== TX_TYPES.EXPENSE) continue;
@@ -152,7 +158,7 @@ export default function BudgetsPage() {
     const timer = setTimeout(load, 0);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, groupId]);
+  }, [userId, groupId, monthOffset]);
 
   async function applySuggestions() {
     if (!userId) return;
@@ -333,10 +339,20 @@ export default function BudgetsPage() {
     );
   }
 
-  const addFormCard = adding ? (
-
-              <Card>
-                <CardContent className="space-y-3 pt-4">
+  const addFormCard = (
+    <Sheet
+      open={adding}
+      onOpenChange={(o) => {
+        setAdding(o);
+        if (!o) {
+          setNewCategoryId("");
+          setNewAmountBdt("");
+          setError("");
+        }
+      }}
+      title={t("setBudget")}
+    >
+      <div className="space-y-3 pt-1">
                   <div>
                     <Label htmlFor="cat-select">{t("category")}</Label>
                     <select
@@ -375,23 +391,11 @@ export default function BudgetsPage() {
                     />
                   </div>
                   <SharedToggle checked={shared} onChange={setShared} />
-                  <div className="flex gap-2">
-                    <Button onClick={addBudget} loading={isSubmittingBudget}>{t("add")}</Button>
-                    <Button
-                      variant="ghost"
-                      onClick={() => {
-                        setAdding(false);
-                        setNewCategoryId("");
-                        setNewAmountBdt("");
-                        setError("");
-                      }}
-                    >
-                      {t("cancel")}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-  ) : null;
+                  {error && <p className="text-sm text-destructive">{error}</p>}
+                  <Button onClick={addBudget} className="w-full" loading={isSubmittingBudget}>{t("add")}</Button>
+      </div>
+    </Sheet>
+  );
 
   return (
     <AppShell title={t("title")}>
@@ -420,27 +424,58 @@ export default function BudgetsPage() {
           </CardContent>
         </Card>
 
-        <Button
-          className="w-full"
-          variant="secondary"
-          onClick={applySuggestions}
-          loading={isApplyingSuggestions}
-        >
-          {t("applySuggestedBudgets")}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={t("previousMonth")}
+            onClick={() => setMonthOffset((o) => o - 1)}
+            className="h-11 w-11"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </Button>
+          <p className="flex-1 text-center font-semibold" aria-live="polite">
+            {new Intl.DateTimeFormat(localeWithDigits(locale, digits), { month: "long", year: "numeric" }).format(addMonths(new Date(), monthOffset))}
+          </p>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={t("nextMonth")}
+            disabled={monthOffset >= 0}
+            onClick={() => setMonthOffset((o) => Math.min(0, o + 1))}
+            className="h-11 w-11"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </Button>
+        </div>
 
-        <Button
-          className="w-full"
-          variant="outline"
-          onClick={() => {
-            setAdding((s) => !s);
-            setError("");
-          }}
-        >
-          {adding ? t("cancel") : t("setBudget")}
-        </Button>
+        {monthOffset === 0 ? (
+          <>
+            <Button
+              className="w-full"
+              variant="secondary"
+              onClick={applySuggestions}
+              loading={isApplyingSuggestions}
+            >
+              {t("applySuggestedBudgets")}
+            </Button>
 
-        {error && (
+            <Button
+              className="w-full"
+              variant="outline"
+              onClick={() => {
+                setAdding(true);
+                setError("");
+              }}
+            >
+              {t("setBudget")}
+            </Button>
+          </>
+        ) : (
+          <p className="text-center text-sm text-muted-foreground">{t("pastMonthReadOnly")}</p>
+        )}
+
+        {error && !adding && (
           <Card className="border-destructive/50 bg-destructive/5">
             <CardContent className="pt-4">
               <p className="text-sm text-destructive">{error}</p>
@@ -455,6 +490,18 @@ export default function BudgetsPage() {
             icon={PieChart}
             title={t("noBudgetsTitle")}
             description={t("noBudgetsYet")}
+            action={
+              monthOffset === 0 ? (
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button onClick={applySuggestions} loading={isApplyingSuggestions}>
+                    {t("applySuggestedBudgets")}
+                  </Button>
+                  <Button variant="outline" onClick={() => setAdding(true)}>
+                    {t("setOneMyself")}
+                  </Button>
+                </div>
+              ) : undefined
+            }
           />
         ) : (
           <div className="space-y-3">
@@ -509,7 +556,7 @@ export default function BudgetsPage() {
                           </Button>
                         </div>
                       </div>
-                    ) : (
+                    ) : monthOffset !== 0 ? null : (
                       <div className="flex justify-end gap-2">
                         <Button
                           size="sm"
