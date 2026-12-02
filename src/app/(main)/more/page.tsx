@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { useUiStore } from "@/store/ui-store";
+import { useWhatsNewUnseen } from "@/hooks/use-whats-new";
 import {
   Brain,
   CreditCard,
@@ -58,6 +59,7 @@ const GROUPS: { key: string; tiles: Tile[] }[] = [
 export default function MorePage() {
   const t = useTranslations("More");
   const setPaletteOpen = useUiStore((s) => s.setPaletteOpen);
+  const whatsNew = useWhatsNewUnseen();
 
   return (
     <AppShell title={t("title")}>
@@ -85,7 +87,12 @@ export default function MorePage() {
                   <Icon className="h-5 w-5" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block font-semibold">{t(key as "reports")}</span>
+                  <span className="flex items-center gap-2 font-semibold">
+                    {t(key as "reports")}
+                    {key === "help" && whatsNew && (
+                      <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">{t("new")}</span>
+                    )}
+                  </span>
                   <span className="mt-0.5 block text-sm text-muted-foreground">
                     {t(`${key}Desc` as "reportsDesc")}
                   </span>

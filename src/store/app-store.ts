@@ -1,5 +1,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { SmsTemplateOverrides } from "@/application/sms-import";
+
+export type HomeBlockId = "month" | "accounts" | "recent" | "spending" | "upcoming" | "budgets" | "health";
+export const DEFAULT_HOME_ORDER: HomeBlockId[] = ["month", "accounts", "upcoming", "recent", "budgets", "spending", "health"];
 
 interface AppState {
   userId: string | null;
@@ -8,6 +12,12 @@ interface AppState {
   isSyncing: boolean;
   hasHydrated: boolean;
   hideAmounts: boolean;
+  /** Home screen blocks: display order and which are hidden. Per device. */
+  homeLayout: { order: HomeBlockId[]; hidden: HomeBlockId[] };
+  setHomeLayout: (layout: { order: HomeBlockId[]; hidden: HomeBlockId[] }) => void;
+  /** User edits to the SMS import templates (pattern override or switched off). Per device. */
+  smsTemplates: SmsTemplateOverrides;
+  setSmsTemplate: (id: string, value: { pattern?: string; disabled?: boolean } | null) => void;
   /** Digit system for amounts and dates: follow the language ("auto") or force Latin/Bangla digits. */
   digitStyle: "auto" | "latn" | "beng";
   setDigitStyle: (style: "auto" | "latn" | "beng") => void;
@@ -45,6 +55,16 @@ export const useAppStore = create<AppState>()(
       isSyncing: false,
       hasHydrated: false,
       hideAmounts: false,
+      homeLayout: { order: DEFAULT_HOME_ORDER, hidden: [] },
+      setHomeLayout: (homeLayout) => set({ homeLayout }),
+      smsTemplates: {},
+      setSmsTemplate: (id, value) =>
+        set((s) => {
+          const smsTemplates = { ...s.smsTemplates };
+          if (value === null) delete smsTemplates[id];
+          else smsTemplates[id] = value;
+          return { smsTemplates };
+        }),
       digitStyle: "auto",
       setDigitStyle: (digitStyle) => set({ digitStyle }),
       isOnline: true,
@@ -82,6 +102,8 @@ export const useAppStore = create<AppState>()(
         onboardedUserId: s.onboardedUserId,
         flags: s.flags,
         digitStyle: s.digitStyle,
+        smsTemplates: s.smsTemplates,
+        homeLayout: s.homeLayout,
       }),
       onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
     }

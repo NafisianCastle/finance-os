@@ -4,14 +4,12 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Clock } from "lucide-react";
 import { SharedChip } from "@/components/shared-toggle";
-import { useCategoryName } from "@/hooks/use-category-name";
+import { useCategoryIcon, useCategoryName } from "@/hooks/use-category-name";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import type { Transaction } from "@/infrastructure/db/dexie/schema";
-import { SYSTEM_CATEGORIES, TX_TYPES } from "@/lib/constants";
+import { TX_TYPES } from "@/lib/constants";
 import { CategoryGlyph } from "@/lib/category-icons";
 import { cn } from "@/lib/utils";
-
-const ICON_OF = new Map<string, string>(SYSTEM_CATEGORIES.map((c) => [c.id, c.icon]));
 
 /**
  * One transaction line: category icon, title, account/merchant, signed amount
@@ -36,6 +34,7 @@ export function TransactionRow({
 }) {
   const t = useTranslations("Transactions");
   const categoryName = useCategoryName();
+  const iconOf = useCategoryIcon();
   const { format } = useCurrencyFormatter();
   const isTransfer = tx.type === TX_TYPES.TRANSFER;
   const isIncome = tx.type === TX_TYPES.INCOME;
@@ -50,7 +49,7 @@ export function TransactionRow({
   const body = (
     <>
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-        {isTransfer ? <ArrowLeftRight className="h-5 w-5" /> : <CategoryGlyph iconKey={ICON_OF.get(tx.categoryId)} className="h-5 w-5" />}
+        {isTransfer ? <ArrowLeftRight className="h-5 w-5" /> : <CategoryGlyph iconKey={iconOf(tx.categoryId)} className="h-5 w-5" />}
       </span>
       <span className="min-w-0 flex-1 text-left">
         <span className="flex min-w-0 items-center gap-1.5">

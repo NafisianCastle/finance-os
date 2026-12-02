@@ -19,6 +19,7 @@ import { PLANNED_PAYMENT_DIRECTION, PLANNED_PAYMENT_STATUS, RECURRENCE_INTERVAL,
 import {
   addPlannedPayment,
   deletePlannedPayment,
+  isReviewDue,
   listPlannedPayments,
   markPlannedPaymentPaid,
   updatePlannedPayment,
@@ -27,6 +28,7 @@ import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Sheet } from "@/components/ui/sheet";
+import Link from "next/link";
 import { Plus as PlusIcon } from "lucide-react";
 import { SharedChip, SharedToggle } from "@/components/shared-toggle";
 import { useCategoryName } from "@/hooks/use-category-name";
@@ -308,6 +310,14 @@ export default function PlannedPaymentsPage() {
               </Button>
           </div>
         </Sheet>
+        {plans.filter((p) => isReviewDue(p, todayIso())).length > 0 && (
+          <Link
+            href="/plan/upcoming/review"
+            className="flex min-h-12 items-center justify-center rounded-xl border border-primary/40 bg-primary/10 px-4 text-sm font-semibold text-primary"
+          >
+            {t("reviewDue", { count: plans.filter((p) => isReviewDue(p, todayIso())).length })}
+          </Link>
+        )}
         {plans.length === 0 && (
           <EmptyState
             icon={CalendarClock}

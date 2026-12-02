@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useToast } from "@/components/ui/toast";
+import { MonthCalendar } from "@/components/transactions/month-calendar";
 import { TransactionRow } from "@/components/transactions/transaction-row";
 import { useUiStore } from "@/store/ui-store";
 import { usePendingTxIds } from "@/hooks/use-pending-tx-ids";
@@ -60,6 +61,9 @@ export default function TransactionsPage() {
   const [accountFilter, setAccountFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [monthFilter, setMonthFilter] = useState("all");
+  const [view, setView] = useState<"list" | "calendar">("list");
+  const [calMonth, setCalMonth] = useState(() => localYmd(0).slice(0, 7));
+  const [dayFilter, setDayFilter] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -95,8 +99,15 @@ export default function TransactionsPage() {
     () => [...new Set((txs ?? []).map((tx) => tx.categoryId))].sort(),
     [txs],
   );
+  const spentByDay = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const tx of txs ?? []) {
+      if (tx.type === TX_TYPES.EXPENSE && tx.date.startsWith(calMonth)) m.set(tx.date, (m.get(tx.date) ?? 0) + tx.amountPoisha);
+    }
+    return m;
+  }, [txs, calMonth]);
   const filtering =
-    query.trim() !== "" || typeFilter !== "all" || accountFilter !== "all" || categoryFilter !== "all" || monthFilter !== "all";
+    dayFilter !== null || query.trim() !== "" || typeFilter !== "all" || accountFilter !== "all" || categoryFilter !== "all" || monthFilter !== "all";
   const filtered = useMemo(() => {
     if (!txs) return null;
     const q = query.trim().toLowerCase();
@@ -106,11 +117,12 @@ export default function TransactionsPage() {
       if (accountFilter !== "all" && tx.accountId !== accountFilter && tx.toAccountId !== accountFilter) return false;
       if (categoryFilter !== "all" && tx.categoryId !== categoryFilter) return false;
       if (monthFilter !== "all" && !tx.date.startsWith(monthFilter)) return false;
+      if (dayFilter && tx.date !== dayFilter) return false;
       if (!q) return true;
       const hay = `${tx.merchant ?? ""} ${tx.note ?? ""} ${categoryName(tx.categoryId)} ${tx.categoryId}`.toLowerCase();
       return hay.includes(q) || (qn !== "" && String(tx.amountPoisha / 100).includes(qn));
     });
-  }, [txs, query, typeFilter, accountFilter, categoryFilter, monthFilter, categoryName]);
+  }, [txs, query, typeFilter, accountFilter, categoryFilter, monthFilter, dayFilter, categoryName]);
 
   const hasMoreLocal = filtered !== null && visibleCount < filtered.length;
   const showLoadOlder = txs !== null && (hasMoreLocal || (cloudEnabled && !historyExhausted));
@@ -184,6 +196,22 @@ export default function TransactionsPage() {
                 className="h-10 min-w-0 flex-1 bg-transparent text-base outline-none"
               />
             </label>
+            <div className="grid grid-cols-2 rounded-xl bg-muted p-1" role="group" aria-label={t("view")}>
+              {(["list", "calendar"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={view === v}
+                  onClick={() => setView(v)}
+                  className={cn("min-h-10 rounded-lg text-sm font-semibold", view === v ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}
+                >
+                  {t(v === "list" ? "viewList" : "viewCalendar")}
+                </button>
+              ))}
+            </div>
+            {view === "calendar" && (
+              <MonthCalendar ym={calMonth} onMonthChange={(m) => { setCalMonth(m); setDayFilter(null); }} spentByDay={spentByDay} selected={dayFilter} onSelect={setDayFilter} />
+            )}
             <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t("filters")}>
               {typeChips.map((c) => (
                 <button
@@ -261,6 +289,7 @@ export default function TransactionsPage() {
                       setAccountFilter("all");
                       setCategoryFilter("all");
                       setMonthFilter("all");
+                      setDayFilter(null);
                     }}
                   >
                     {t("clearFilters")}

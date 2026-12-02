@@ -67,7 +67,8 @@
     "upcoming": "Upcoming",
     "searchPlaceholder": "Search or jump to…",
     "addTransaction": "Add transaction",
-    "help": "Help & tips"
+    "help": "Help & tips",
+    "new": "New"
   },
   "Auth": {
     "login": "Login",
@@ -202,7 +203,9 @@
     "digitsHint": "Choose Bangla or English digits independently of the language.",
     "saveCurrency": "Save currency",
     "hideAmounts": "Hide amounts",
-    "hideAmountsHint": "Blurs balances and amounts across the app."
+    "hideAmountsHint": "Blurs balances and amounts across the app.",
+    "section_sms": "SMS templates",
+    "desc_sms": "Edit how pasted bKash, Nagad and bank messages are read."
   },
   "Onboarding": {
     "welcome": "Welcome to Finance OS",
@@ -307,7 +310,8 @@
     "setBudgets": "Set budgets",
     "abovePlan": "{amount} above plan",
     "budgetLeft": "{amount} left",
-    "healthLocked": "Log 10 transactions and set a budget to see your score."
+    "healthLocked": "Log 10 transactions and set a budget to see your score.",
+    "customizeHome": "Customize Home"
   },
   "Transactions": {
     "title": "Transactions",
@@ -342,7 +346,14 @@
     "addAsExpense": "Add {amount} as an expense",
     "clearFilters": "Clear filters",
     "notSyncedYet": "Not synced yet",
-    "deleted": "Transaction deleted"
+    "deleted": "Transaction deleted",
+    "view": "View",
+    "viewList": "List",
+    "viewCalendar": "Calendar",
+    "calendar": "Spending calendar",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "noSpending": "no spending"
   },
   "Budgets": {
     "title": "Budgets",
@@ -749,7 +760,8 @@
     "shoppingListsDesc": "Tick items off in the shop; finishing records the spending.",
     "settingsDesc": "Language, appearance, sync, household and more.",
     "help": "Help & tips",
-    "helpDesc": "Replay the tour, short guides and what is new."
+    "helpDesc": "Replay the tour, short guides and what is new.",
+    "new": "New"
   },
   "PlannedPayments": {
     "title": "Planned payments",
@@ -787,7 +799,8 @@
     "emptyDescription": "Add rent, bills or salary so we can remind you and you can confirm with one tap.",
     "amountMustBePositive": "Amount must be greater than zero.",
     "selectAccount": "Select an account.",
-    "newPlan": "Add rent or bill"
+    "newPlan": "Add rent or bill",
+    "reviewDue": "Review {count} due"
   },
   "ShoppingLists": {
     "title": "Shopping lists",
@@ -931,7 +944,14 @@
     "saved": "Saved · {amount}",
     "discardQuestion": "Discard this entry?",
     "keepEditing": "Keep editing",
-    "discard": "Discard"
+    "discard": "Discard",
+    "smsPaste": "Paste a bKash, Nagad or bank SMS",
+    "smsLabel": "Paste the message",
+    "smsPlaceholder": "You have received Tk 1,500.00 from …",
+    "smsFill": "Fill the form",
+    "smsCancel": "Cancel",
+    "smsNoMatch": "Couldn't find an amount in that message.",
+    "smsFilled": "Filled from a {provider} SMS. Check it, then save."
   },
   "Accounts": {
     "title": "Accounts & wallets",
@@ -1050,7 +1070,8 @@
     "loanOf": "Loan",
     "heldOf": "Held money",
     "upcomingOf": "Upcoming",
-    "hint": "↑↓ to move, Enter to open, Esc to close"
+    "hint": "↑↓ to move, Enter to open, Esc to close",
+    "l_sms": "SMS templates"
   },
   "Tour": {
     "cardTitle": "New here?",
@@ -1112,5 +1133,70 @@
     "faq_pace_body": "Money in your accounts, minus bills due this month, divided by the days left.",
     "faq_digits": "Can I use English digits with Bangla text?",
     "faq_digits_body": "Yes. Settings › Language & region › Digits."
+  },
+  "Review": {
+    "title": "Review due items",
+    "progress": "{current} of {total}",
+    "youPay": "You pay",
+    "youReceive": "You receive",
+    "untitled": "Planned payment",
+    "due": "Due {date}",
+    "pay": "Paid, record it",
+    "received": "Received, record it",
+    "tomorrow": "Tomorrow",
+    "nextWeek": "Next week",
+    "skip": "Skip",
+    "paid": "Recorded as paid.",
+    "received2": "Recorded as received.",
+    "skipped": "Skipped.",
+    "snoozed": "Snoozed.",
+    "failed": "Something went wrong. Try again.",
+    "allDoneTitle": "All caught up",
+    "allDoneBody": "Nothing is due right now.",
+    "backToUpcoming": "Back to upcoming",
+    "hint": "Snoozed items come back on their new date."
+  },
+  "CategorySettings": {
+    "intro": "Add categories that fit your life, like rickshaw, bazaar or Eid shopping. They sync with your account.",
+    "add": "Add category",
+    "emptyTitle": "No custom categories",
+    "emptyBody": "The built-in categories cover most spending. Add your own when you need one.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "editTitle": "Edit category",
+    "addTitle": "New category",
+    "name": "Name",
+    "namePlaceholder": "e.g. Rickshaw",
+    "icon": "Icon",
+    "save": "Save",
+    "nameRequired": "Enter a name.",
+    "saved": "Category saved.",
+    "deleted": "Category deleted.",
+    "deleteTitle": "Delete {name}?",
+    "deleteBody": "Past transactions keep the name. You can't pick it for new ones."
+  },
+  "HomeLayout": {
+    "title": "Customize Home",
+    "description": "Show, hide and reorder what you see on Home.",
+    "month": "This month",
+    "accounts": "Your money",
+    "recent": "Recent transactions",
+    "spending": "Spending charts",
+    "upcoming": "Upcoming",
+    "budgets": "Budgets",
+    "health": "Financial health",
+    "moveUp": "Move {name} up",
+    "moveDown": "Move {name} down",
+    "reset": "Reset to default"
+  },
+  "SmsSettings": {
+    "intro": "Pasting a payment SMS in Quick add fills the form for you to check; nothing is saved automatically. Message wording changes, so you can edit or switch off a pattern here.",
+    "expense": "spending",
+    "income": "money in",
+    "edited": "Edited by you",
+    "default": "Default pattern v{version}",
+    "enabled": "Use {name}",
+    "pattern": "Pattern",
+    "reset": "Reset to default"
   }
 }

@@ -9,6 +9,8 @@ import { useNotificationText } from "@/components/notification-center";
 import { SharedChip } from "@/components/shared-toggle";
 import { GetStartedCard } from "@/components/get-started-card";
 import { TourCard } from "@/components/tour/tour-card";
+import { HomeCustomizer } from "@/components/home-customizer";
+import type { HomeBlockId } from "@/store/app-store";
 import { TransactionRow } from "@/components/transactions/transaction-row";
 import { computePace, daysLeftInMonth } from "@/domain/rules-engine/pace.rules";
 import { getBudgetsForMonth } from "@/infrastructure/db/dexie/helpers";
@@ -32,7 +34,7 @@ import { scoped } from "@/infrastructure/db/dexie/helpers";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import { useToast } from "@/components/ui/toast";
 import dynamic from "next/dynamic";
-import { AlertTriangle, CalendarClock, ChevronRight, Plus } from "lucide-react";
+import { AlertTriangle, CalendarClock, ChevronRight, Plus, SlidersHorizontal } from "lucide-react";
 import { ACCOUNT_TYPES, DEBT_STATUS, LOAN_STATUS, PLANNED_PAYMENT_DIRECTION, PLANNED_PAYMENT_STATUS } from "@/lib/constants";
 import type { Account, Budget, PlannedPayment, Transaction } from "@/infrastructure/db/dexie/schema";
 
@@ -98,6 +100,8 @@ export default function DashboardPage() {
   const [debtItems, setDebtItems] = useState<UpcomingItem[]>([]);
   const [payingId, setPayingId] = useState<string | null>(null);
   const [showCalc, setShowCalc] = useState(false);
+  const [customizing, setCustomizing] = useState(false);
+  const layout = useAppStore((st) => st.homeLayout);
   const [today] = useState(() => localYmd(0));
   const [now] = useState(() => new Date());
 
@@ -241,21 +245,9 @@ export default function DashboardPage() {
     .sort((a, b) => b.spent / b.total - a.spent / a.total)
     .slice(0, 3);
 
-  return (
-    <AppShell title={t("title")}>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-        <div className="space-y-4 lg:col-span-2">
-          <TourCard />
-          <GetStartedCard />
-          {cashflow.lowCashWarning && (
-            <div className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
-              <AlertTriangle className="h-4 w-4 text-warning shrink-0" />
-              <span>{t("lowCashWarning")}</span>
-            </div>
-          )}
-        </div>
-
-        <div className="space-y-4">
+  const blocks: Record<HomeBlockId, React.ReactNode> = {
+    month: (
+      <>
           <section className="rounded-2xl bg-primary p-5 text-primary-foreground" aria-label={t("monthSoFar")}>
             <div className="flex items-center gap-2">
               <h2 className="font-semibold">{t("monthSoFar")}</h2>
@@ -305,6 +297,10 @@ export default function DashboardPage() {
             )}
           </section>
 
+      </>
+    ),
+    accounts: (
+      <>
           <Card className="p-4" data-tour="accounts">
             <div className="flex items-center gap-2">
               <h2 className="font-semibold">{t("yourMoney")}</h2>
@@ -337,6 +333,10 @@ export default function DashboardPage() {
             </p>
           </Card>
 
+      </>
+    ),
+    recent: (
+      <>
           <Card className="p-4">
             <div className="flex items-center gap-2">
               <h2 className="font-semibold">{t("recent")}</h2>
@@ -361,6 +361,10 @@ export default function DashboardPage() {
             )}
           </Card>
 
+      </>
+    ),
+    spending: (
+      <>
           {spendBreakdown.length > 0 && (
             <Card>
               <CardHeader>
@@ -385,9 +389,10 @@ export default function DashboardPage() {
               />
             </CardContent>
           </Card>
-        </div>
-
-        <div className="space-y-4">
+      </>
+    ),
+    upcoming: (
+      <>
           <Card className="p-4">
             <div className="flex items-center gap-2">
               <h2 className="flex items-center gap-2 font-semibold">
@@ -440,6 +445,10 @@ export default function DashboardPage() {
             )}
           </Card>
 
+      </>
+    ),
+    budgets: (
+      <>
           <Card className="p-4">
             <div className="flex items-center gap-2">
               <h2 className="font-semibold">{t("budgetsTitle")}</h2>
@@ -476,6 +485,10 @@ export default function DashboardPage() {
             )}
           </Card>
 
+      </>
+    ),
+    health: (
+      <>
           <Card className="p-4">
             <details>
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold">
@@ -513,8 +526,40 @@ export default function DashboardPage() {
               </div>
             </details>
           </Card>
+      </>
+    ),
+  };
+
+  return (
+    <AppShell title={t("title")}>
+      <div className="space-y-4">
+        <div className="space-y-4">
+          <TourCard />
+          <GetStartedCard />
+          {cashflow.lowCashWarning && (
+            <div className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+              <AlertTriangle className="h-4 w-4 text-warning shrink-0" />
+              <span>{t("lowCashWarning")}</span>
+            </div>
+          )}
+        </div>
+        <div className="lg:columns-2 lg:gap-4">
+          {layout.order
+            .filter((id) => !layout.hidden.includes(id))
+            .map((id) => (
+              <div key={id} className="mb-4 space-y-4 break-inside-avoid">
+                {blocks[id]}
+              </div>
+            ))}
+        </div>
+        <div className="flex justify-center">
+          <Button variant="ghost" onClick={() => setCustomizing(true)}>
+            <SlidersHorizontal className="h-4 w-4" />
+            {t("customizeHome")}
+          </Button>
         </div>
       </div>
+      <HomeCustomizer open={customizing} onOpenChange={setCustomizing} />
     </AppShell>
   );
 }

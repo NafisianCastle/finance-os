@@ -1,3 +1,4 @@
+import { fromRemoteCategoryId, isCustomCategoryId, toRemoteCategoryId } from "@/lib/category-id";
 import { getDb } from "@/infrastructure/db/dexie/database";
 import {
   HISTORICAL_PULL_BATCH_SIZE,
@@ -73,7 +74,10 @@ export async function repairAccountSync(userId: string) {
   // "categories" is included here purely to purge already-queued entries from
   // a previous buggy repair run; it's never re-enqueued below.
   const staleTables = new Set(["accounts", "user_profiles", "categories"]);
-  await db.syncQueue.filter((item) => staleTables.has(item.table)).delete();
+  // Custom categories (32-hex ids) are legitimately queued; only purge slug ids.
+  await db.syncQueue
+    .filter((item) => staleTables.has(item.table) && !(item.table === "categories" && isCustomCategoryId(item.recordId)))
+    .delete();
 
   const profile = await db.userProfiles.where("userId").equals(userId).first();
   if (profile) {
@@ -120,8 +124,9 @@ export async function processSyncQueue(
   for (const item of items) {
     // System categories use slug ids ("food", "transport", ...) which can
     // never satisfy the remote categories table's uuid id column. Drop any
-    // queued entries instead of retrying forever.
-    if (item.table === "categories") {
+    // queued entries instead of retrying forever. Custom categories (32-hex
+    // ids) are synced.
+    if (item.table === "categories" && !isCustomCategoryId(item.recordId)) {
       if (item.id) await db.syncQueue.delete(item.id);
       continue;
     }
@@ -156,7 +161,7 @@ export async function processSyncQueue(
             await supabase
               .from(table)
               .update({ deleted_at: now })
-              .in("id", chunk.map((c) => c.recordId))
+              .in("id", chunk.map((c) => (table === "categories" ? toRemoteCategoryId(c.recordId) : c.recordId)))
           : await (async () => {
               const rows = await Promise.all(
                 chunk.map((c) => toRemoteRow(table, c, userId, now))
@@ -270,12 +275,14 @@ async function toRemoteRow(
   }
   // Generated column (012) — inserting a value into it is an error.
   delete row.budget_scope;
+  // Custom categories keep a dashless local id; the remote column is a uuid.
+  if (table === "categories") row.id = toRemoteCategoryId(item.recordId);
   return row;
 }
 
 // Remote (snake_case Supabase row) → local (camelCase Dexie row) mappers.
-// Categories are excluded: system category ids are slugs, not syncable (see
-// repairAccountSync comment above).
+// Only custom categories exist remotely: system category ids are slugs and are
+// never synced (see repairAccountSync comment above).
 const REMOTE_MAPPERS: Record<
   string,
   (row: Record<string, unknown>) => Record<string, unknown>
@@ -461,6 +468,17 @@ const REMOTE_MAPPERS: Record<
     updatedAt: r.updated_at,
     deletedAt: r.deleted_at,
   }),
+  categories: (r) => ({
+    id: fromRemoteCategoryId(String(r.id)),
+    userId: r.user_id,
+    name: r.name,
+    parentId: r.parent_id ?? null,
+    iconKey: r.icon_key ?? "circle",
+    isSystem: false,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+    deletedAt: r.deleted_at,
+  }),
   planned_payments: (r) => ({
     id: r.id,
     userId: r.user_id,
@@ -474,6 +492,7 @@ const REMOTE_MAPPERS: Record<
     recurrenceInterval: r.recurrence_interval_smallint,
     status: r.status_smallint,
     note: r.note,
+    snoozedUntil: r.snoozed_until ?? undefined,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     deletedAt: r.deleted_at,
@@ -494,6 +513,7 @@ const LOCAL_TABLES: Record<string, keyof ReturnType<typeof getDb>> = {
   investment_events: "investmentEvents",
   buy_evaluations: "buyEvaluations",
   planned_payments: "plannedPayments",
+  categories: "categories",
   shopping_lists: "shoppingLists",
   shopping_list_items: "shoppingListItems",
 };

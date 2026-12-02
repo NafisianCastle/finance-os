@@ -15,8 +15,10 @@ import { SharedToggle } from "@/components/shared-toggle";
 import { useCategoryName } from "@/hooks/use-category-name";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import { getDb } from "@/infrastructure/db/dexie/database";
+import { listCustomCategories } from "@/application/categories";
+import { effectiveTemplates, parseSms } from "@/application/sms-import";
 import { scoped } from "@/infrastructure/db/dexie/helpers";
-import type { Account } from "@/infrastructure/db/dexie/schema";
+import type { Account, Category } from "@/infrastructure/db/dexie/schema";
 import { SYSTEM_CATEGORIES, EXPENSE_CATEGORY_IDS, TX_TYPES } from "@/lib/constants";
 import { CategoryGlyph } from "@/lib/category-icons";
 import { localYmd } from "@/lib/dates";
@@ -81,6 +83,7 @@ export function QuickAddSheet() {
   const bumpData = useUiStore((s) => s.bumpData);
 
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [customs, setCustoms] = useState<Category[]>([]);
   const [recentCats, setRecentCats] = useState<string[]>([...EXPENSE_CATEGORY_IDS]);
   const [kind, setKind] = useState<Kind>("expense");
   const [amount, setAmount] = useState("");
@@ -96,6 +99,10 @@ export function QuickAddSheet() {
   const [rememberedFrom, setRememberedFrom] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [smsOpen, setSmsOpen] = useState(false);
+  const [smsText, setSmsText] = useState("");
+  const [smsMsg, setSmsMsg] = useState<string | null>(null);
+  const smsTemplates = useAppStore((s) => s.smsTemplates);
 
   // Deep link (PWA shortcut / widgets): /dashboard?add=1&type=expense&amount=450&category=food
   useEffect(() => {
@@ -119,10 +126,11 @@ export function QuickAddSheet() {
     if (!open || !userId) return;
     let cancelled = false;
     (async () => {
-      const [accs, cats, last] = await Promise.all([
+      const [accs, cats, last, custom] = await Promise.all([
         scoped(getDb().accounts, userId, groupId).toArray(),
         recentExpenseCategories(userId, groupId),
         lastUsedAccountId(userId, groupId),
+        listCustomCategories(userId),
       ]);
       if (cancelled) return;
       const sorted = accs.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -133,6 +141,7 @@ export function QuickAddSheet() {
         sorted[0]?.id ||
         "";
       setAccounts(sorted);
+      setCustoms(custom);
       setRecentCats(cats);
       setKind(kindInit);
       setAmount(preset?.amount ?? "");
@@ -147,6 +156,9 @@ export function QuickAddSheet() {
       setShowAll(false);
       setRememberedFrom(null);
       setConfirmDiscard(false);
+      setSmsOpen(false);
+      setSmsText("");
+      setSmsMsg(null);
     })();
     return () => {
       cancelled = true;
@@ -222,6 +234,23 @@ export function QuickAddSheet() {
     }
   }
 
+  /** Fills the form from a pasted SMS. Nothing is saved until the user taps Save. */
+  function fillFromSms() {
+    const r = parseSms(smsText, effectiveTemplates(smsTemplates));
+    if (!r) {
+      setSmsMsg(t("smsNoMatch"));
+      return;
+    }
+    setKind(r.type);
+    setAmount(String(r.amount));
+    setTitle(r.counterparty ?? r.provider);
+    const acct = accounts.find((a) => r.provider !== "SMS" && a.name.toLowerCase().includes(r.provider.toLowerCase()));
+    if (acct) setAccountId(acct.id);
+    setSmsMsg(t("smsFilled", { provider: r.provider }));
+    setSmsOpen(false);
+    setSmsText("");
+  }
+
   function moreDetails() {
     const q = new URLSearchParams({ type: kind });
     if (amount) q.set("amount", amount);
@@ -233,7 +262,9 @@ export function QuickAddSheet() {
     router.push(`/transactions/new?${q.toString()}`);
   }
 
-  const cats = showAll ? EXPENSE_CATEGORY_IDS.slice() : recentCats.slice(0, 6);
+  const customIds = customs.map((c) => c.id);
+  const cats: string[] = showAll ? [...EXPENSE_CATEGORY_IDS, ...customIds] : recentCats.slice(0, 6);
+  const iconOf = (id: string) => ICON_OF.get(id) ?? customs.find((c) => c.id === id)?.iconKey;
   const accountChips = (selected: string, onPick: (id: string) => void) =>
     accounts.map((a) => (
       <Chip key={a.id} active={selected === a.id} onClick={() => onPick(a.id)}>
@@ -292,7 +323,7 @@ export function QuickAddSheet() {
               {cats.map((id) => {
                 return (
                   <Chip key={id} active={categoryId === id} onClick={() => setCategoryId(id)}>
-                    <CategoryGlyph iconKey={ICON_OF.get(id)} className="h-4 w-4" />
+                    <CategoryGlyph iconKey={iconOf(id)} className="h-4 w-4" />
                     {categoryName(id)}
                   </Chip>
                 );
@@ -378,6 +409,40 @@ export function QuickAddSheet() {
         )}
 
         <SharedToggle checked={shared} onChange={setShared} />
+
+        {smsMsg && !smsOpen && (
+          <p className="text-xs text-muted-foreground" aria-live="polite">
+            {smsMsg}
+          </p>
+        )}
+        {smsOpen ? (
+          <div className="space-y-2 rounded-xl bg-muted p-3">
+            <label htmlFor="qa-sms" className="text-xs font-semibold text-muted-foreground">
+              {t("smsLabel")}
+            </label>
+            <textarea
+              id="qa-sms"
+              value={smsText}
+              onChange={(e) => setSmsText(e.target.value)}
+              rows={3}
+              placeholder={t("smsPlaceholder")}
+              className="w-full rounded-lg border border-input bg-background p-2 text-base"
+            />
+            {smsMsg && <p className="text-xs text-destructive">{smsMsg}</p>}
+            <div className="flex gap-2">
+              <Button size="sm" onClick={fillFromSms} disabled={!smsText.trim()}>
+                {t("smsFill")}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setSmsOpen(false)}>
+                {t("smsCancel")}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="min-h-10 text-sm font-medium text-primary" onClick={() => { setSmsMsg(null); setSmsOpen(true); }}>
+            {t("smsPaste")}
+          </button>
+        )}
 
         {confirmDiscard && (
           <div role="alert" className="flex flex-wrap items-center gap-2 rounded-xl bg-muted p-3 text-sm">

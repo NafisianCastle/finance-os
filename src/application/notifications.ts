@@ -59,7 +59,12 @@ export async function loadNotifications(
   }
 
   const plannedPayments = await scoped(db.plannedPayments, userId, groupId)
-    .and((p) => p.status === PLANNED_PAYMENT_STATUS.ACTIVE && p.nextDueDate <= today)
+    .and(
+      (p) =>
+        p.status === PLANNED_PAYMENT_STATUS.ACTIVE &&
+        p.nextDueDate <= today &&
+        (!p.snoozedUntil || p.snoozedUntil <= today),
+    )
     .toArray();
 
   for (const p of plannedPayments) {

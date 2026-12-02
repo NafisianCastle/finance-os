@@ -7,6 +7,7 @@ import { Home, List, Plus, Target, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { activeTab, type TabId } from "@/lib/nav";
 import { useUiStore } from "@/store/ui-store";
+import { useWhatsNewUnseen } from "@/hooks/use-whats-new";
 
 const tabs: { id: TabId; href: string; key: "home" | "activity" | "plan" | "more"; icon: typeof Home }[] = [
   { id: "home", href: "/dashboard", key: "home", icon: Home },
@@ -17,6 +18,7 @@ const tabs: { id: TabId; href: string; key: "home" | "activity" | "plan" | "more
 
 function Tab({ tab, current }: { tab: (typeof tabs)[number]; current: TabId }) {
   const t = useTranslations("Nav");
+  const unseen = useWhatsNewUnseen();
   const active = current === tab.id;
   const Icon = tab.icon;
   return (
@@ -32,11 +34,14 @@ function Tab({ tab, current }: { tab: (typeof tabs)[number]; current: TabId }) {
       {active && <span className="absolute -top-px h-0.5 w-8 rounded-b bg-primary" />}
       <span
         className={cn(
-          "flex h-7 w-14 items-center justify-center rounded-full",
+          "relative flex h-7 w-14 items-center justify-center rounded-full",
           active && "bg-primary/15 text-primary",
         )}
       >
         <Icon className="h-5 w-5" />
+        {tab.id === "more" && unseen && (
+          <span className="absolute right-3.5 top-1.5 h-2 w-2 rounded-full bg-destructive" role="img" aria-label={t("new")} />
+        )}
       </span>
       <span>{t(tab.key)}</span>
     </Link>

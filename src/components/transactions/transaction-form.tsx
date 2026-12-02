@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SharedToggle } from "@/components/shared-toggle";
 import { useToast } from "@/components/ui/toast";
+import { useLiveQuery } from "dexie-react-hooks";
+import { listCustomCategories } from "@/application/categories";
 import { topMerchants } from "@/application/merchant-memory";
 import { getDb } from "@/infrastructure/db/dexie/database";
 import { scoped } from "@/infrastructure/db/dexie/helpers";
@@ -68,6 +70,7 @@ export function TransactionForm({
   const userId = useAppStore((s) => s.userId);
   const groupId = useAppStore((s) => s.groupId);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const customCategories = useLiveQuery(() => (userId ? listCustomCategories(userId) : []), [userId], []);
   const [type, setType] = useState<number>(initial?.type ?? defaults?.type ?? TX_TYPES.EXPENSE);
   const [amount, setAmount] = useState(initial ? String(toMajor(initial.amountPoisha)) : (defaults?.amount ?? ""));
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? defaults?.categoryId ?? "food");
@@ -242,6 +245,9 @@ export function TransactionForm({
           >
             {SYSTEM_CATEGORIES.filter((c) => !["income", "savings", "investment"].includes(c.id)).map((c) => (
               <option key={c.id} value={c.id}>{categoryName(c.id)}</option>
+            ))}
+            {customCategories.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </select>
         </div>

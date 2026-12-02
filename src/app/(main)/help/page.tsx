@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Play } from "lucide-react";
@@ -10,6 +11,7 @@ import { checklistHiddenKey } from "@/components/get-started-card";
 import { tourCardKey, tourFlagKey } from "@/components/tour/intro-tour";
 import { useAppStore } from "@/store/app-store";
 import { useUiStore } from "@/store/ui-store";
+import { whatsNewKey } from "@/hooks/use-whats-new";
 
 const GUIDES = ["budgets", "upcoming", "household", "investments"] as const;
 const FAQ = ["data", "pace", "digits"] as const;
@@ -27,6 +29,11 @@ export default function HelpPage() {
   const setFlag = useAppStore((s) => s.setFlag);
   const startTour = useUiStore((s) => s.startTour);
   const checklistHidden = !!flags[checklistHiddenKey(userId)];
+
+  // Opening Help marks "What's new" as seen (clears the dot on More).
+  useEffect(() => {
+    if (userId) setFlag(whatsNewKey(userId), true);
+  }, [userId, setFlag]);
 
   return (
     <AppShell title={t("title")}>

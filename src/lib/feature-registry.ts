@@ -59,6 +59,7 @@ export const REGISTRY: RegistryEntry[] = [
   { id: "household", group: "settings", route: "/settings/household", synonymsEn: ["group", "family", "invite", "share", "household"], synonymsBn: ["পরিবার", "গ্রুপ", "আমন্ত্রণ", "শেয়ার"] },
   { id: "advanced", group: "settings", route: "/settings/advanced", synonymsEn: ["diagnostics", "repair", "resync", "duplicates", "export json"], synonymsBn: ["মেরামত", "ডুপ্লিকেট"] },
   { id: "security", group: "settings", route: "/settings/security", synonymsEn: ["password", "account", "logout", "log out", "sign out"], synonymsBn: ["পাসওয়ার্ড", "লগ আউট", "অ্যাকাউন্ট"] },
+  { id: "sms", group: "settings", route: "/settings/sms", synonymsEn: ["sms", "paste message", "import", "bkash message"], synonymsBn: ["এসএমএস", "মেসেজ", "ইমপোর্ট"] },
   { id: "categories", group: "settings", route: "/settings/categories", synonymsEn: ["category", "custom category", "icons"], synonymsBn: ["ক্যাটাগরি", "বিভাগ"] },
 ];
 

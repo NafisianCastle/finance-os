@@ -40,6 +40,8 @@ import type { UserProfile } from "@/infrastructure/db/dexie/schema";
 import { SUPPORTED_CURRENCIES, SUPPORTED_UI_LOCALES } from "@/lib/constants";
 import { ChevronRight } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { SmsTemplatesSettings } from "@/components/settings/sms-templates-settings";
+import { CategoriesSettings } from "@/components/settings/categories-settings";
 import { setLocaleCookie } from "@/lib/locale-cookie";
 import { cn } from "@/lib/utils";
 import { useTheme } from "next-themes";
@@ -69,7 +71,8 @@ export type SettingsSection =
   | "household"
   | "advanced"
   | "security"
-  | "categories";
+  | "categories"
+  | "sms";
 
 export const SETTINGS_SECTIONS: SettingsSection[] = [
   "profile",
@@ -80,6 +83,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   "advanced",
   "security",
   "categories",
+  "sms",
 ];
 
 export function SettingsView({ section }: { section: SettingsSection }) {
@@ -536,6 +540,10 @@ export function SettingsView({ section }: { section: SettingsSection }) {
             </CardContent>
           </Card>
         )}
+
+        {section === "categories" && <CategoriesSettings />}
+
+        {section === "sms" && <SmsTemplatesSettings />}
 
         {section === "household" && <GroupSettingsCard />}
 

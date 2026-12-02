@@ -1,6 +1,7 @@
 import { getDb } from "@/infrastructure/db/dexie/database";
 import { scoped } from "@/infrastructure/db/dexie/helpers";
 import { EXPENSE_CATEGORY_IDS, TX_TYPES } from "@/lib/constants";
+import { isCustomCategoryId } from "@/lib/category-id";
 import type { Transaction } from "@/infrastructure/db/dexie/schema";
 
 async function expenses(userId: string, groupId: string | null): Promise<Transaction[]> {
@@ -51,7 +52,9 @@ export async function recentExpenseCategories(userId: string, groupId: string | 
   const allowed = new Set<string>(EXPENSE_CATEGORY_IDS);
   const out: string[] = [];
   for (const tx of await expenses(userId, groupId)) {
-    if (allowed.has(tx.categoryId) && !out.includes(tx.categoryId)) out.push(tx.categoryId);
+    if ((allowed.has(tx.categoryId) || isCustomCategoryId(tx.categoryId)) && !out.includes(tx.categoryId)) {
+      out.push(tx.categoryId);
+    }
   }
   for (const id of EXPENSE_CATEGORY_IDS) if (!out.includes(id)) out.push(id);
   return out;
