@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { differenceInCalendarMonths, parseISO } from "date-fns";
 import { AppShell } from "@/components/app-shell";
+import { PlanTabs } from "@/components/plan-tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AmountInput } from "@/components/ui/amount-input";
@@ -180,6 +181,7 @@ export default function GoalsPage() {
 
   return (
     <AppShell title={t("title")}>
+      <PlanTabs />
       <div className="space-y-4">
         <Card>
           <CardContent className="pt-4 space-y-3">

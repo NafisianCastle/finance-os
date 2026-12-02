@@ -7,11 +7,21 @@ import { enqueueSync, pullRemoteChanges } from "@/infrastructure/sync/sync-queue
 import { isSupabaseConfigured } from "@/infrastructure/supabase/client";
 import { LOCAL_USER_ID, useAppStore } from "@/store/app-store";
 
+/** An account chosen during onboarding ("Where do you keep money?"). */
+export interface InitialAccount {
+  name: string;
+  /** ACCOUNT_TYPES value (1 cash, 2 bank, 3 wallet, 4 credit card). */
+  type: number;
+  /** Opening balance in major units (e.g. taka). */
+  balance?: number;
+}
+
 export async function seedUserData(
   userId: string,
   monthlyIncome: number,
   currencyCode: string = DEFAULT_CURRENCY,
-  locale: string = DEFAULT_LOCALE
+  locale: string = DEFAULT_LOCALE,
+  initialAccounts?: InitialAccount[]
 ) {
   const db = getDb();
   const now = new Date().toISOString();
@@ -41,26 +51,22 @@ export async function seedUserData(
     updatedAt: now,
   };
 
-  const accounts: Account[] = [
-    {
-      id: uuid(),
-      userId,
-      type: 1,
-      name: "Cash",
-      balancePoisha: 0,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: uuid(),
-      userId,
-      type: 2,
-      name: "Bank",
-      balancePoisha: 0,
-      createdAt: now,
-      updatedAt: now,
-    },
-  ];
+  const chosen: InitialAccount[] =
+    initialAccounts && initialAccounts.length > 0
+      ? initialAccounts
+      : [
+          { name: "Cash", type: 1 },
+          { name: "Bank", type: 2 },
+        ];
+  const accounts: Account[] = chosen.map((a) => ({
+    id: uuid(),
+    userId,
+    type: a.type,
+    name: a.name,
+    balancePoisha: majorToMinorUnits(a.balance ?? 0, currencyCode),
+    createdAt: now,
+    updatedAt: now,
+  }));
 
   const categories: Category[] = SYSTEM_CATEGORIES.map((c) => ({
     id: c.id,

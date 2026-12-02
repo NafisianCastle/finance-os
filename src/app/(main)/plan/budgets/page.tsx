@@ -1,6 +1,7 @@
 "use client";
 
 import { AppShell } from "@/components/app-shell";
+import { PlanTabs } from "@/components/plan-tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AmountInput } from "@/components/ui/amount-input";
@@ -321,6 +322,7 @@ export default function BudgetsPage() {
   if (!loaded) {
     return (
       <AppShell title={t("title")}>
+        <PlanTabs />
         <div className="space-y-4">
           <Skeleton className="h-28 w-full" />
           <Skeleton className="h-10 w-full" />
@@ -393,6 +395,7 @@ export default function BudgetsPage() {
 
   return (
     <AppShell title={t("title")}>
+      <PlanTabs />
       <div className="space-y-4">
         <Card>
           <CardHeader>

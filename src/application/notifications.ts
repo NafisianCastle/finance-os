@@ -79,7 +79,7 @@ export async function loadNotifications(
       bodyKey,
       params: { counterparty: p.counterparty ?? "", dueDate: p.nextDueDate },
       priority: "high",
-      href: "/planned-payments",
+      href: "/plan/upcoming",
     });
   }
 
@@ -109,7 +109,7 @@ export async function loadNotifications(
         bodyKey: "budgetOverspentBody",
         params: { categoryId: b.categoryId },
         priority: "medium",
-        href: "/budgets",
+        href: "/plan/budgets",
       });
     }
   }
@@ -127,7 +127,7 @@ export async function loadNotifications(
       bodyKey: "lowBudgetHealthBody",
       params: { health },
       priority: "medium",
-      href: "/budgets",
+      href: "/plan/budgets",
     });
   }
 

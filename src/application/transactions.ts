@@ -157,3 +157,27 @@ export async function deleteTransaction(userId: string, txId: string, groupId: s
 
   await enqueueSync("transactions", txId, "delete", { id: txId });
 }
+
+/**
+ * Undoes {@link deleteTransaction}: clears the soft-delete, re-applies the
+ * balance effect and queues an upsert that explicitly sets `deleted_at: null`
+ * (the server trigger re-applies the balance on the deleted -> active
+ * transition). Queued entries collapse, so deleting and restoring before the
+ * next sync nets out to a plain upsert.
+ */
+export async function restoreTransaction(userId: string, txId: string, groupId: string | null = null) {
+  const db = getDb();
+  const tx = await db.transactions.get(txId);
+  if (!tx || !tx.deletedAt) return;
+  if (tx.userId !== userId && (!tx.groupId || tx.groupId !== groupId)) return;
+  const now = new Date().toISOString();
+  const restored: Transaction = { ...tx, deletedAt: null, updatedAt: now, syncStatus: "pending" };
+
+  await db.transaction("rw", db.transactions, db.accounts, async () => {
+    await db.transactions.put(restored as never);
+    await applyBalanceEffect(restored, 1, now);
+  });
+
+  await enqueueSync("transactions", txId, "upsert", { ...toTransactionPayload(restored), deleted_at: null });
+  return restored;
+}

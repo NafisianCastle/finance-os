@@ -7,14 +7,26 @@ import { createContext, useCallback, useContext, useRef, useState } from "react"
 
 type ToastVariant = "success" | "error" | "info";
 
+interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
+interface ToastOptions {
+  action?: ToastAction;
+  /** Milliseconds before auto-dismiss. Default 4000. */
+  duration?: number;
+}
+
 interface ToastItem {
   id: number;
   message: string;
   variant: ToastVariant;
+  action?: ToastAction;
 }
 
 interface ToastContextValue {
-  toast: (message: string, variant?: ToastVariant) => void;
+  toast: (message: string, variant?: ToastVariant, options?: ToastOptions) => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -36,20 +48,23 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const idRef = useRef(0);
 
-  const toast = useCallback((message: string, variant: ToastVariant = "info") => {
-    const id = ++idRef.current;
-    setItems((prev) => [...prev, { id, message, variant }]);
-    window.setTimeout(() => {
-      setItems((prev) => prev.filter((t) => t.id !== id));
-    }, 4000);
-  }, []);
+  const toast = useCallback(
+    (message: string, variant: ToastVariant = "info", options?: ToastOptions) => {
+      const id = ++idRef.current;
+      setItems((prev) => [...prev, { id, message, variant, action: options?.action }]);
+      window.setTimeout(() => {
+        setItems((prev) => prev.filter((t) => t.id !== id));
+      }, options?.duration ?? 4000);
+    },
+    [],
+  );
 
   const dismiss = (id: number) => setItems((prev) => prev.filter((t) => t.id !== id));
 
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[100] mx-auto flex w-full max-w-md flex-col gap-2 px-4">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[130] mx-auto flex w-full max-w-md flex-col gap-2 px-4">
         {items.map((item) => {
           const Icon = ICONS[item.variant];
           return (
@@ -62,6 +77,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             >
               <Icon className="mt-0.5 h-4 w-4 shrink-0" />
               <span className="flex-1">{item.message}</span>
+              {item.action && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    item.action?.onClick();
+                    dismiss(item.id);
+                  }}
+                  className="-my-1 min-h-9 rounded-md px-2 font-semibold text-primary hover:bg-muted"
+                >
+                  {item.action.label}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => dismiss(item.id)}

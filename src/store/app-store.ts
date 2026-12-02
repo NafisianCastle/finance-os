@@ -8,6 +8,13 @@ interface AppState {
   isSyncing: boolean;
   hasHydrated: boolean;
   hideAmounts: boolean;
+  /** Browser connectivity (not persisted). */
+  isOnline: boolean;
+  /** Last sync failure reason, cleared by the next successful cycle (not persisted). */
+  lastSyncError: string | null;
+  lastSyncAttemptAt: string | null;
+  setIsOnline: (online: boolean) => void;
+  setSyncResult: (error: string | null) => void;
   groupId: string | null;
   /** Last user whose onboarding was verified locally; lets later cold starts skip the Dexie check. */
   onboardedUserId: string | null;
@@ -18,6 +25,9 @@ interface AppState {
   setHasHydrated: (hydrated: boolean) => void;
   toggleHideAmounts: () => void;
   setGroupId: (groupId: string | null) => void;
+  /** Per-device UI flags (tour seen, checklist hidden, hint seen, ...). Never synced. */
+  flags: Record<string, string | boolean>;
+  setFlag: (key: string, value: string | boolean | null) => void;
   setOnboardedUserId: (id: string | null) => void;
   /** Forget per-account sync state (group + pull checkpoint) — call on logout/reset. */
   clearSyncState: () => void;
@@ -32,8 +42,21 @@ export const useAppStore = create<AppState>()(
       isSyncing: false,
       hasHydrated: false,
       hideAmounts: false,
+      isOnline: true,
+      lastSyncError: null,
+      lastSyncAttemptAt: null,
+      setIsOnline: (isOnline) => set({ isOnline }),
+      setSyncResult: (lastSyncError) => set({ lastSyncError, lastSyncAttemptAt: new Date().toISOString() }),
       groupId: null,
       onboardedUserId: null,
+      flags: {},
+      setFlag: (key, value) =>
+        set((s) => {
+          const flags = { ...s.flags };
+          if (value === null) delete flags[key];
+          else flags[key] = value;
+          return { flags };
+        }),
       setUserId: (userId) => set({ userId }),
       setLastSyncedAt: (lastSyncedAt) => set({ lastSyncedAt }),
       setPendingSyncCount: (pendingSyncCount) => set({ pendingSyncCount }),
@@ -52,6 +75,7 @@ export const useAppStore = create<AppState>()(
         hideAmounts: s.hideAmounts,
         groupId: s.groupId,
         onboardedUserId: s.onboardedUserId,
+        flags: s.flags,
       }),
       onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
     }

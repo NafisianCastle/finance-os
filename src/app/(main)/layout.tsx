@@ -1,5 +1,6 @@
 "use client";
 
+import { QuickAddSheet } from "@/components/transactions/quick-add-sheet";
 import { loadNotifications } from "@/application/notifications";
 import { AppLoadingScreen } from "@/components/app-loading-screen";
 import { SyncOnFocus } from "@/components/sync-on-focus";
@@ -123,6 +124,7 @@ export default function MainLayout({
       <SyncOnFocus />
       <NotificationLoader />
       {children}
+      <QuickAddSheet />
     </>
   );
 }

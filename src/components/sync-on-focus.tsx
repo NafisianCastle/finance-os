@@ -39,7 +39,7 @@ export function SyncOnFocus() {
         // Low-battery/throttled devices can stall a network call indefinitely
         // — bound each phase so a hung request doesn't block sync forever.
         const gid = useAppStore.getState().groupId;
-        await withTimeout(processSyncQueue(uid, gid), SYNC_TIMEOUT_MS);
+        const push = await withTimeout(processSyncQueue(uid, gid), SYNC_TIMEOUT_MS);
         const lastSyncedAt = useAppStore.getState().lastSyncedAt;
         const syncStartedAt = new Date().toISOString();
         const pull = await withTimeout(
@@ -53,6 +53,15 @@ export function SyncOnFocus() {
         if (pull?.ok) useAppStore.getState().setLastSyncedAt(syncStartedAt);
         const count = await getDb().syncQueue.count();
         setPending(count);
+        // Surface failures right away (named in the sync sheet) instead of
+        // only after the 24 h unsynced banner.
+        const error =
+          push === undefined || pull === undefined
+            ? "timeout"
+            : push.lastError ?? (pull.ok ? null : pull.error ?? "pull failed");
+        useAppStore.getState().setSyncResult(error);
+      } catch (e) {
+        useAppStore.getState().setSyncResult(e instanceof Error ? e.message : "sync failed");
       } finally {
         inFlight = false;
         useAppStore.getState().setIsSyncing(false);
@@ -60,6 +69,12 @@ export function SyncOnFocus() {
     };
 
     const onTrigger = () => sync();
+    const onOnline = () => {
+      useAppStore.getState().setIsOnline(true);
+      void sync();
+    };
+    const onOffline = () => useAppStore.getState().setIsOnline(false);
+    useAppStore.getState().setIsOnline(navigator.onLine);
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") sync();
     };
@@ -68,14 +83,16 @@ export function SyncOnFocus() {
     // foregrounded), so also watch visibilitychange and the online event to
     // catch reconnects as early as possible.
     window.addEventListener("focus", onTrigger);
-    window.addEventListener("online", onTrigger);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
     document.addEventListener("visibilitychange", onVisibilityChange);
     const intervalId = window.setInterval(sync, 1000 * 60 * 5); // sync every 5 minutes
 
     sync();
     return () => {
       window.removeEventListener("focus", onTrigger);
-      window.removeEventListener("online", onTrigger);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.clearInterval(intervalId);
     };

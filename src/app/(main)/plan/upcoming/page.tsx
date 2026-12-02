@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { AppShell } from "@/components/app-shell";
+import { PlanTabs } from "@/components/plan-tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AmountInput } from "@/components/ui/amount-input";
@@ -191,6 +192,7 @@ export default function PlannedPaymentsPage() {
 
   return (
     <AppShell title={t("title")}>
+      <PlanTabs />
       <div className="space-y-4">
         <Card>
           <CardHeader>

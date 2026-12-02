@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
-import { Card, CardContent } from "@/components/ui/card";
+import { useUiStore } from "@/store/ui-store";
 import {
   Brain,
   CreditCard,
@@ -11,40 +11,83 @@ import {
   Settings,
   FileText,
   Wallet,
-  CalendarClock,
   ShoppingCart,
+  Landmark,
+  Lock,
+  Search,
+  type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+type Tile = { href: string; key: string; icon: LucideIcon };
+
+const GROUPS: { key: string; tiles: Tile[] }[] = [
+  {
+    key: "groupMoney",
+    tiles: [
+      { href: "/accounts", key: "accounts", icon: Landmark },
+      { href: "/reports", key: "reports", icon: FileText },
+    ],
+  },
+  {
+    key: "groupBorrow",
+    tiles: [
+      { href: "/debt", key: "debtManager", icon: CreditCard },
+      { href: "/loans-given", key: "loansGiven", icon: HandCoins },
+      { href: "/liabilities", key: "heldMoney", icon: Lock },
+    ],
+  },
+  { key: "groupWealth", tiles: [{ href: "/investments", key: "investments", icon: LineChart }] },
+  {
+    key: "groupTools",
+    tiles: [
+      { href: "/smart-buy", key: "smartBuy", icon: Brain },
+      { href: "/shopping-lists", key: "shoppingLists", icon: ShoppingCart },
+    ],
+  },
+  { key: "groupApp", tiles: [{ href: "/settings", key: "settings", icon: Settings }] },
+];
+
 export default function MorePage() {
   const t = useTranslations("More");
-
-  const links = [
-    { href: "/shopping-lists", label: t("shoppingLists"), icon: ShoppingCart },
-    { href: "/planned-payments", label: t("plannedPayments"), icon: CalendarClock },
-    { href: "/smart-buy", label: t("smartBuy"), icon: Brain },
-    { href: "/debt", label: t("debtManager"), icon: CreditCard },
-    { href: "/loans-given", label: t("loansGiven"), icon: HandCoins },
-    { href: "/liabilities", label: t("heldMoney"), icon: Wallet },
-    { href: "/investments", label: t("investments"), icon: LineChart },
-    { href: "/reports", label: t("reports"), icon: FileText },
-    { href: "/settings", label: t("settings"), icon: Settings },
-  ];
+  const setPaletteOpen = useUiStore((s) => s.setPaletteOpen);
 
   return (
     <AppShell title={t("title")}>
-      <div className="space-y-3">
-        {links.map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href} className="block">
-            <Card className="transition-colors hover:bg-accent/50">
-              <CardContent className="flex items-center gap-3 py-4">
-                <Icon className="h-5 w-5 text-primary shrink-0" />
-                <span className="font-medium">{label}</span>
-              </CardContent>
-            </Card>
-          </Link>
-        ))}
-      </div>
+      <button
+        type="button"
+        onClick={() => setPaletteOpen(true)}
+        className="mb-2 flex min-h-11 w-full items-center gap-2 rounded-xl border border-border bg-card px-3 text-left text-sm text-muted-foreground"
+      >
+        <Search className="h-4 w-4" />
+        {t("searchPlaceholder")}
+      </button>
+      {GROUPS.map((group) => (
+        <section key={group.key} aria-labelledby={`more-${group.key}`}>
+          <h2 id={`more-${group.key}`} className="mb-2 mt-5 text-xs font-semibold text-muted-foreground">
+            {t(group.key as "groupMoney")}
+          </h2>
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {group.tiles.map(({ href, key, icon: Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                className="flex items-start gap-3 rounded-xl border border-border bg-card p-3.5 transition-colors hover:border-primary/60"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-semibold">{t(key as "reports")}</span>
+                  <span className="mt-0.5 block text-sm text-muted-foreground">
+                    {t(`${key}Desc` as "reportsDesc")}
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
     </AppShell>
   );
 }

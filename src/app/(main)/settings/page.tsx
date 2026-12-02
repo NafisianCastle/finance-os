@@ -18,7 +18,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { getDb, resetLocalDatabase } from "@/infrastructure/db/dexie/database";
-import { scoped } from "@/infrastructure/db/dexie/helpers";
 import { SharedChip, SharedToggle } from "@/components/shared-toggle";
 import {
   createClient,
@@ -37,15 +36,14 @@ import {
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import { LOCAL_USER_ID, useAppStore } from "@/store/app-store";
 import Link from "next/link";
-import type { Account, UserProfile } from "@/infrastructure/db/dexie/schema";
-import { ACCOUNT_TYPES, SUPPORTED_CURRENCIES, SUPPORTED_UI_LOCALES } from "@/lib/constants";
-import { Plus, Trash2 } from "lucide-react";
+import type { UserProfile } from "@/infrastructure/db/dexie/schema";
+import { SUPPORTED_CURRENCIES, SUPPORTED_UI_LOCALES } from "@/lib/constants";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "next-themes";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { v4 as uuid } from "uuid";
 
 /** Full remote `user_profiles` row (snake_case) — every save sends all columns. */
 function toUserProfilePayload(p: UserProfile): Record<string, unknown> {
@@ -61,19 +59,6 @@ function toUserProfilePayload(p: UserProfile): Record<string, unknown> {
   };
 }
 
-/** Full remote `accounts` row (snake_case) incl. user_id + group_id. */
-function toAccountPayload(a: Account): Record<string, unknown> {
-  return {
-    id: a.id,
-    user_id: a.userId,
-    group_id: a.groupId ?? null,
-    type_smallint: a.type,
-    name: a.name,
-    balance_poisha: a.balancePoisha,
-    deleted_at: a.deletedAt ?? null,
-  };
-}
-
 export default function SettingsPage() {
   const t = useTranslations("Settings");
   const router = useRouter();
@@ -84,13 +69,6 @@ export default function SettingsPage() {
   const { toast } = useToast();
   const confirm = useConfirm();
   const { currencyCode, locale, toMinor, toMajor } = useCurrencyFormatter();
-
-  const ACCOUNT_TYPE_OPTIONS = [
-    { v: ACCOUNT_TYPES.CASH, l: t("accountTypeCash") },
-    { v: ACCOUNT_TYPES.BANK, l: t("accountTypeBank") },
-    { v: ACCOUNT_TYPES.WALLET, l: t("accountTypeWallet") },
-    { v: ACCOUNT_TYPES.CREDIT_CARD, l: t("accountTypeCreditCard") },
-  ];
 
   const [income, setIncome] = useState("");
   const [savingIncome, setSavingIncome] = useState(false);
@@ -103,17 +81,8 @@ export default function SettingsPage() {
   const syncBusy = syncing || fixingDuplicates || forceResyncing;
   const [syncMsg, setSyncMsg] = useState("");
   const [email, setEmail] = useState<string | null>(null);
-  const [accounts, setAccounts] = useState<Account[] | null>(null);
-  const [balanceInputs, setBalanceInputs] = useState<Record<string, string>>({});
-  const [savingAccountId, setSavingAccountId] = useState<string | null>(null);
   const [resettingPassword, setResettingPassword] = useState(false);
   const [repairing, setRepairing] = useState(false);
-  const [newAccountName, setNewAccountName] = useState("");
-  const [newAccountType, setNewAccountType] = useState<number>(ACCOUNT_TYPES.WALLET);
-  const [newAccountBalance, setNewAccountBalance] = useState("");
-  const [newAccountShared, setNewAccountShared] = useState(true);
-  const [creatingAccount, setCreatingAccount] = useState(false);
-  const [deletingAccountId, setDeletingAccountId] = useState<string | null>(null);
   const [exportingData, setExportingData] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -137,18 +106,6 @@ export default function SettingsPage() {
   }, [userId, toMajor]);
 
   useEffect(() => {
-    if (!userId) return;
-    scoped(getDb().accounts, userId, groupId)
-      .toArray()
-      .then((accs) => {
-        setAccounts(accs);
-        setBalanceInputs(
-          Object.fromEntries(accs.map((a) => [a.id, String(toMajor(a.balancePoisha))])),
-        );
-      });
-  }, [userId, groupId, toMajor]);
-
-  useEffect(() => {
     if (!isSupabaseConfigured()) return;
     const supabase = createClient();
     if (!supabase) return;
@@ -156,70 +113,6 @@ export default function SettingsPage() {
       setEmail(data.user?.email ?? null);
     });
   }, [userId]);
-
-  async function saveAccountBalance(acc: Account) {
-    if (!userId) return;
-    const amount = parseFloat(balanceInputs[acc.id]);
-    if (Number.isNaN(amount) || amount < 0) {
-      toast(t("invalidAmount"), "error");
-      return;
-    }
-    setSavingAccountId(acc.id);
-    const balancePoisha = toMinor(amount);
-    const now = new Date().toISOString();
-    await getDb().accounts.update(acc.id, { balancePoisha, updatedAt: now });
-    await enqueueSync("accounts", acc.id, "upsert", toAccountPayload({ ...acc, balancePoisha, updatedAt: now }));
-    setAccounts((prev) => prev?.map((a) => (a.id === acc.id ? { ...a, balancePoisha } : a)) ?? prev);
-    setSavingAccountId(null);
-    toast(t("balanceUpdated", { name: acc.name }), "success");
-  }
-
-  async function handleCreateAccount() {
-    if (!userId || !newAccountName.trim()) return;
-    const amount = parseFloat(newAccountBalance) || 0;
-    if (amount < 0) {
-      toast(t("invalidAmount"), "error");
-      return;
-    }
-    setCreatingAccount(true);
-    const now = new Date().toISOString();
-    const acc: Account = {
-      id: uuid(),
-      userId,
-      groupId: newAccountShared && groupId ? groupId : null,
-      type: newAccountType,
-      name: newAccountName.trim(),
-      balancePoisha: toMinor(amount),
-      createdAt: now,
-      updatedAt: now,
-    };
-    await getDb().accounts.put(acc as never);
-    await enqueueSync("accounts", acc.id, "upsert", toAccountPayload(acc));
-    setAccounts((prev) => [...(prev ?? []), acc]);
-    setBalanceInputs((prev) => ({ ...prev, [acc.id]: String(toMajor(acc.balancePoisha)) }));
-    setNewAccountName("");
-    setNewAccountBalance("");
-    setCreatingAccount(false);
-    toast(t("accountAdded", { name: acc.name }), "success");
-  }
-
-  async function handleDeleteAccount(acc: Account) {
-    if (!userId) return;
-    const ok = await confirm({
-      title: t("removeAccountTitle", { name: acc.name }),
-      description: t("removeAccountDescription"),
-      confirmLabel: t("remove"),
-      variant: "destructive",
-    });
-    if (!ok) return;
-    setDeletingAccountId(acc.id);
-    const now = new Date().toISOString();
-    await getDb().accounts.update(acc.id, { deletedAt: now, updatedAt: now });
-    await enqueueSync("accounts", acc.id, "delete", { id: acc.id });
-    setAccounts((prev) => prev?.filter((a) => a.id !== acc.id) ?? prev);
-    setDeletingAccountId(null);
-    toast(t("accountRemoved", { name: acc.name }), "success");
-  }
 
   async function saveProfile() {
     if (!userId) return;
@@ -457,94 +350,16 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="pt-4 space-y-3">
-            <p className="text-sm font-medium">{t("accountBalances")}</p>
-            <p className="text-sm text-muted-foreground">
-              {t("accountBalancesDescription")}
-            </p>
-            {accounts === null ? (
-              <div className="space-y-2">
-                <Skeleton className="h-14 w-full" />
-                <Skeleton className="h-14 w-full" />
-              </div>
-            ) : (
-              accounts.map((acc) => (
-                <div key={acc.id} className="flex items-end gap-2">
-                  <div className="flex-1 space-y-1">
-                    <Label htmlFor={`bal-${acc.id}`} className="flex items-center gap-2">
-                      {acc.name}
-                      <SharedChip groupId={acc.groupId} />
-                    </Label>
-                    <AmountInput
-                      id={`bal-${acc.id}`}
-                      value={balanceInputs[acc.id] ?? ""}
-                      onChange={(v) =>
-                        setBalanceInputs((prev) => ({ ...prev, [acc.id]: v }))
-                      }
-                    />
-                  </div>
-                  <Button
-                    variant="secondary"
-                    onClick={() => saveAccountBalance(acc)}
-                    loading={savingAccountId === acc.id}
-                  >
-                    {t("save")}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label={t("removeAria", { name: acc.name })}
-                    onClick={() => handleDeleteAccount(acc)}
-                    loading={deletingAccountId === acc.id}
-                  >
-                    {deletingAccountId !== acc.id && <Trash2 className="h-4 w-4 text-destructive" />}
-                  </Button>
-                </div>
-              ))
-            )}
-
-            <div className="border-t border-border pt-3 space-y-2">
-              <Label>{t("addAccount")}</Label>
-              <div className="flex gap-2">
-                <Input
-                  placeholder={t("addAccountPlaceholder")}
-                  value={newAccountName}
-                  onChange={(e) => setNewAccountName(e.target.value)}
-                  className="flex-1"
-                />
-                <select
-                  className="flex h-10 rounded-lg border border-input bg-background px-2 text-sm"
-                  value={newAccountType}
-                  onChange={(e) => setNewAccountType(Number(e.target.value))}
-                >
-                  {ACCOUNT_TYPE_OPTIONS.map((opt) => (
-                    <option key={opt.v} value={opt.v}>{opt.l}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex gap-2">
-                <AmountInput
-                  placeholder={t("startingBalance", { currency: currencyCode })}
-                  value={newAccountBalance}
-                  onChange={setNewAccountBalance}
-                  className="flex-1"
-                />
-                <Button
-                  variant="secondary"
-                  className="gap-1.5 shrink-0"
-                  onClick={handleCreateAccount}
-                  disabled={!newAccountName.trim()}
-                  loading={creatingAccount}
-                >
-                  <Plus className="h-4 w-4" />
-                  {t("add")}
-                </Button>
-              </div>
-              <SharedToggle checked={newAccountShared} onChange={setNewAccountShared} />
-            </div>
-          </CardContent>
-        </Card>
+        <Link
+          href="/accounts"
+          className="flex min-h-14 items-center justify-between rounded-2xl border border-border bg-card px-4 py-3 shadow-md"
+        >
+          <span>
+            <span className="block font-medium">{t("accountBalances")}</span>
+            <span className="block text-sm text-muted-foreground">{t("accountsLinkHint")}</span>
+          </span>
+          <ChevronRight className="h-5 w-5 text-muted-foreground" />
+        </Link>
 
         <Card>
           <CardContent className="pt-4 space-y-3">

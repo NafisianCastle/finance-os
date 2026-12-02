@@ -91,3 +91,20 @@ export const SYSTEM_CATEGORIES = [
   { id: "income", name: "Income", icon: "wallet" },
   { id: "other", name: "Other", icon: "circle" },
 ] as const;
+
+/** Categories offered when recording an expense (income/savings/investment are system-only). */
+export const EXPENSE_CATEGORY_IDS = [
+  "food",
+  "transport",
+  "shopping",
+  "gadgets",
+  "entertainment",
+  "bills",
+  "family",
+  "education",
+  "health",
+  "other",
+] as const;
+
+/** Mobile-wallet presets offered when adding an account (names only; no brand logos). */
+export const WALLET_PRESETS = ["bKash", "Nagad", "Rocket", "Upay"] as const;
