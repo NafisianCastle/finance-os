@@ -32,7 +32,7 @@ function debtPressureLevel(
   bg: string;
 } {
   if (debtToIncomePct < 20) return { label: t("healthy"), color: "text-primary", bg: "bg-primary/10" };
-  if (debtToIncomePct < 40) return { label: t("moderate"), color: "text-yellow-600", bg: "bg-yellow-500/10" };
+  if (debtToIncomePct < 40) return { label: t("moderate"), color: "text-warning", bg: "bg-warning/10" };
   return { label: t("highPressure"), color: "text-destructive", bg: "bg-destructive/10" };
 }
 

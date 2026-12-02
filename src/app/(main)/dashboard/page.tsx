@@ -37,8 +37,8 @@ const SpendBreakdownChart = dynamic(
 );
 
 function maturityColor(score: number) {
-  if (score >= 70) return "hsl(var(--success))";
-  if (score >= 40) return "hsl(var(--warning))";
+  if (score >= 70) return "oklch(var(--success))";
+  if (score >= 40) return "oklch(var(--warning))";
   return "oklch(var(--destructive))";
 }
 
@@ -187,8 +187,8 @@ export default function DashboardPage() {
     <AppShell title={t("title")}>
       <div className="space-y-4">
         {cashflow.lowCashWarning && (
-          <div className="flex items-center gap-2 rounded-lg border border-yellow-500/40 bg-yellow-500/10 p-3 text-sm">
-            <AlertTriangle className="h-4 w-4 text-yellow-500 shrink-0" />
+          <div className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+            <AlertTriangle className="h-4 w-4 text-warning shrink-0" />
             <span>{t("lowCashWarning")}</span>
           </div>
         )}
@@ -381,7 +381,7 @@ export default function DashboardPage() {
                     {item.value === null ? t("noDataYet") : `${Math.round(item.value)} / 100`}
                   </span>
                 </div>
-                <Progress value={item.value ?? 0} color={item.value === null ? "hsl(var(--muted-foreground))" : maturityColor(item.value)} />
+                <Progress value={item.value ?? 0} color={item.value === null ? "oklch(var(--muted-foreground))" : maturityColor(item.value)} />
                 <p className="text-xs text-muted-foreground">{item.description}</p>
               </div>
             ))}

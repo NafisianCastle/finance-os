@@ -22,9 +22,9 @@
     --border: 0.922 0 0;
     --input: 0.922 0 0;
     --ring: 0.5 0.15 162;
-    --success: 160 84% 32%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 38 92% 20%;
+    --success: 0.5 0.14 160;
+    --warning: 0.72 0.16 75;
+    --warning-foreground: 0.35 0.08 70;
     --radius: 0.625rem;
     --popover: 1 0 0;
     --popover-foreground: 0.145 0 0;
@@ -57,6 +57,10 @@
     --accent: 0.32 0.08 162;
     --accent-foreground: 0.985 0 0;
     --destructive: 0.704 0.191 22.216;
+    --destructive-foreground: 0.145 0 0;
+    --success: 0.75 0.15 160;
+    --warning: 0.8 0.15 80;
+    --warning-foreground: 0.9 0.08 80;
     --border: 0.28 0 0;
     --input: 0.32 0 0;
     --ring: 0.75 0.16 162;
@@ -87,15 +91,20 @@
     @apply bg-background text-foreground;
   }
   html {
-    @apply font-sans;
+    font-family: var(--font-sans), var(--font-bengali), system-ui, sans-serif;
+  }
+  html:lang(bn) {
+    font-family: var(--font-bengali), var(--font-sans), system-ui, sans-serif;
+  }
+  body {
+    @apply antialiased;
+  }
+  :lang(bn) {
+    line-height: 1.6;
+    letter-spacing: 0;
   }
 }
 
-@layer base {
-  * {
-    @apply border-border;
-  }
-  body {
-    @apply bg-background text-foreground antialiased;
-  }
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }

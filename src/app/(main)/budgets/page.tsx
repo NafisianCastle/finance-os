@@ -7,6 +7,7 @@ import { AmountInput } from "@/components/ui/amount-input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { SharedChip, SharedToggle } from "@/components/shared-toggle";
@@ -25,6 +26,7 @@ import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import { cn, ymKey } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { endOfMonth, isWithinInterval, parseISO, startOfMonth } from "date-fns";
+import { PieChart } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { v4 as uuid } from "uuid";
@@ -51,8 +53,8 @@ function budgetHealthLevel(score: number) {
 }
 
 function budgetHealthColor(score: number) {
-  if (score >= 70) return "hsl(var(--success))";
-  if (score >= 50) return "hsl(var(--warning))";
+  if (score >= 70) return "oklch(var(--success))";
+  if (score >= 50) return "oklch(var(--warning))";
   return "oklch(var(--destructive))";
 }
 
@@ -329,6 +331,66 @@ export default function BudgetsPage() {
     );
   }
 
+  const addFormCard = adding ? (
+
+              <Card>
+                <CardContent className="space-y-3 pt-4">
+                  <div>
+                    <Label htmlFor="cat-select">{t("category")}</Label>
+                    <select
+                      id="cat-select"
+                      className="w-full h-10 px-3 rounded-lg border border-input bg-background text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      value={newCategoryId}
+                      onChange={(e) => setNewCategoryId(e.target.value)}
+                    >
+                      <option value="">{t("selectCategoryPlaceholder")}</option>
+                      {categories
+                        .filter(
+                          (cat) =>
+                            cat.id !== "income" &&
+                            // Only hide same-scope duplicates; picking a category
+                            // budgeted in the other scope explains why via a toast.
+                            !budgets.some(
+                              (b) =>
+                                b.categoryId === cat.id &&
+                                (b.groupId ?? null) === (shared && groupId ? groupId : null),
+                            ),
+                        )
+                        .map((cat) => (
+                          <option key={cat.id} value={cat.id}>
+                            {categoryName(cat)}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                  <div>
+                    <Label htmlFor="amt-input">{t("amountLabel", { currency: currencyCode })}</Label>
+                    <AmountInput
+                      id="amt-input"
+                      value={newAmountBdt}
+                      onChange={setNewAmountBdt}
+                      placeholder={t("enterAmount")}
+                    />
+                  </div>
+                  <SharedToggle checked={shared} onChange={setShared} />
+                  <div className="flex gap-2">
+                    <Button onClick={addBudget} loading={isSubmittingBudget}>{t("add")}</Button>
+                    <Button
+                      variant="ghost"
+                      onClick={() => {
+                        setAdding(false);
+                        setNewCategoryId("");
+                        setNewAmountBdt("");
+                        setError("");
+                      }}
+                    >
+                      {t("cancel")}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+  ) : null;
+
   return (
     <AppShell title={t("title")}>
       <div className="space-y-4">
@@ -383,117 +445,16 @@ export default function BudgetsPage() {
           </Card>
         )}
 
+        {addFormCard}
+
         {budgets.length === 0 ? (
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground text-center py-4">
-              {t("noBudgetsYet")}
-            </p>
-            {adding && (
-              <Card>
-                <CardContent className="space-y-3 pt-4">
-                  <div>
-                    <Label htmlFor="cat-select">{t("category")}</Label>
-                    <select
-                      id="cat-select"
-                      className="w-full h-10 px-3 rounded-lg border border-input bg-background text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      value={newCategoryId}
-                      onChange={(e) => setNewCategoryId(e.target.value)}
-                    >
-                      <option value="">{t("selectCategoryPlaceholder")}</option>
-                      {categories.map((cat) => (
-                        <option key={cat.id} value={cat.id}>
-                          {categoryName(cat)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <Label htmlFor="amt-input">{t("amountLabel", { currency: currencyCode })}</Label>
-                    <AmountInput
-                      id="amt-input"
-                      value={newAmountBdt}
-                      onChange={setNewAmountBdt}
-                      placeholder={t("enterAmount")}
-                    />
-                  </div>
-                  <SharedToggle checked={shared} onChange={setShared} />
-                  <div className="flex gap-2">
-                    <Button onClick={addBudget} loading={isSubmittingBudget}>{t("add")}</Button>
-                    <Button
-                      variant="ghost"
-                      onClick={() => {
-                        setAdding(false);
-                        setNewCategoryId("");
-                        setNewAmountBdt("");
-                        setError("");
-                      }}
-                    >
-                      {t("cancel")}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-          </div>
+          <EmptyState
+            icon={PieChart}
+            title={t("noBudgetsTitle")}
+            description={t("noBudgetsYet")}
+          />
         ) : (
           <div className="space-y-3">
-            {adding && (
-              <Card>
-                <CardContent className="space-y-3 pt-4">
-                  <div>
-                    <Label htmlFor="cat-select-2">{t("category")}</Label>
-                    <select
-                      id="cat-select-2"
-                      className="w-full h-10 px-3 rounded-lg border border-input bg-background text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      value={newCategoryId}
-                      onChange={(e) => setNewCategoryId(e.target.value)}
-                    >
-                      <option value="">{t("selectCategoryPlaceholder")}</option>
-                      {categories
-                        .filter(
-                          (cat) =>
-                            // Only hide same-scope duplicates; picking a category
-                            // budgeted in the other scope explains why via a toast.
-                            !budgets.some(
-                              (b) =>
-                                b.categoryId === cat.id &&
-                                (b.groupId ?? null) === (shared && groupId ? groupId : null),
-                            ),
-                        )
-                        .map((cat) => (
-                          <option key={cat.id} value={cat.id}>
-                            {categoryName(cat)}
-                          </option>
-                        ))}
-                    </select>
-                  </div>
-                  <div>
-                    <Label htmlFor="amt-input-2">{t("amountLabel", { currency: currencyCode })}</Label>
-                    <AmountInput
-                      id="amt-input-2"
-                      value={newAmountBdt}
-                      onChange={setNewAmountBdt}
-                      placeholder={t("enterAmount")}
-                    />
-                  </div>
-                  <SharedToggle checked={shared} onChange={setShared} />
-                  <div className="flex gap-2">
-                    <Button onClick={addBudget} loading={isSubmittingBudget}>{t("add")}</Button>
-                    <Button
-                      variant="ghost"
-                      onClick={() => {
-                        setAdding(false);
-                        setNewCategoryId("");
-                        setNewAmountBdt("");
-                        setError("");
-                      }}
-                    >
-                      {t("cancel")}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
             {budgets.map((b) => {
               const spent = spentMap[b.categoryId] ?? 0;
               const total = b.allocatedPoisha + b.carryPoisha;

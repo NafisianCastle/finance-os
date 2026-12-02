@@ -38,8 +38,8 @@ export function IncomeExpenseTrendChart({
         <XAxis dataKey="month" tick={{ fontSize: 10 }} />
         <YAxis tickFormatter={(v) => formatCompact(v as number)} tick={{ fontSize: 10 }} />
         <Tooltip formatter={(v) => format(Number(v ?? 0))} />
-        <Bar dataKey="income" name={incomeLabel} fill="hsl(160 84% 32%)" radius={[4, 4, 0, 0]} />
-        <Bar dataKey="expense" name={expenseLabel} fill="hsl(0 72% 51%)" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="income" name={incomeLabel} fill="oklch(var(--success))" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="expense" name={expenseLabel} fill="oklch(var(--destructive))" radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );

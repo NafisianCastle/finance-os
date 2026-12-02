@@ -28,7 +28,7 @@ export default function OnboardingPage() {
   const router = useRouter();
   const setUserId = useAppStore((s) => s.setUserId);
   const userId = useAppStore((s) => s.userId);
-  const [income, setIncome] = useState("20000");
+  const [income, setIncome] = useState("");
   const [currency, setCurrency] = useState(DEFAULT_CURRENCY);
   const [uiLocale, setUiLocale] = useState(currentLocale);
   const [loading, setLoading] = useState(false);
@@ -38,7 +38,7 @@ export default function OnboardingPage() {
     try {
       const currentUserId = userId ?? LOCAL_USER_ID;
       setUserId(currentUserId);
-      await seedUserData(currentUserId, parseFloat(income) || 20000, currency, uiLocale);
+      await seedUserData(currentUserId, parseFloat(income) || 0, currency, uiLocale);
       document.cookie = `NEXT_LOCALE=${uiLocale}; path=/; max-age=31536000`;
       router.push(consumePostAuthPath());
     } finally {
@@ -90,8 +90,9 @@ export default function OnboardingPage() {
               id="income"
               value={income}
               onChange={setIncome}
-              placeholder="20000"
+              placeholder={t("incomePlaceholder")}
             />
+            <p className="text-xs text-muted-foreground">{t("incomeHint")}</p>
           </div>
           <Button
             className="w-full"

@@ -39,7 +39,8 @@ import { LOCAL_USER_ID, useAppStore } from "@/store/app-store";
 import Link from "next/link";
 import type { Account, UserProfile } from "@/infrastructure/db/dexie/schema";
 import { ACCOUNT_TYPES, SUPPORTED_CURRENCIES, SUPPORTED_UI_LOCALES } from "@/lib/constants";
-import { Moon, Sun, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useTheme } from "next-themes";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -690,18 +691,22 @@ export default function SettingsPage() {
         <Card>
           <CardContent className="pt-4 flex items-center justify-between">
             <span className="font-medium">{t("theme")}</span>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              aria-label={t("toggleTheme")}
-            >
-              {theme === "dark" ? (
-                <Sun className="h-4 w-4" />
-              ) : (
-                <Moon className="h-4 w-4" />
-              )}
-            </Button>
+            <div className="inline-flex rounded-xl bg-muted p-0.5" role="group" aria-label={t("theme")}>
+              {(["system", "light", "dark"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={theme === m}
+                  onClick={() => setTheme(m)}
+                  className={cn(
+                    "min-h-9 rounded-[10px] px-3 text-sm font-medium",
+                    theme === m ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
+                  )}
+                >
+                  {t(m === "system" ? "themeSystem" : m === "light" ? "themeLight" : "themeDark")}
+                </button>
+              ))}
+            </div>
           </CardContent>
         </Card>
 

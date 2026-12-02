@@ -14,9 +14,10 @@ export function HideAmountsToggle() {
       type="button"
       onClick={toggleHideAmounts}
       aria-label={hideAmounts ? t("showAmounts") : t("hideAmounts")}
-      className="rounded-full p-1 text-muted-foreground hover:text-foreground"
+      aria-pressed={hideAmounts}
+      className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
     >
-      {hideAmounts ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+      {hideAmounts ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
     </button>
   );
 }
