@@ -8,6 +8,9 @@ interface AppState {
   isSyncing: boolean;
   hasHydrated: boolean;
   hideAmounts: boolean;
+  /** Digit system for amounts and dates: follow the language ("auto") or force Latin/Bangla digits. */
+  digitStyle: "auto" | "latn" | "beng";
+  setDigitStyle: (style: "auto" | "latn" | "beng") => void;
   /** Browser connectivity (not persisted). */
   isOnline: boolean;
   /** Last sync failure reason, cleared by the next successful cycle (not persisted). */
@@ -42,6 +45,8 @@ export const useAppStore = create<AppState>()(
       isSyncing: false,
       hasHydrated: false,
       hideAmounts: false,
+      digitStyle: "auto",
+      setDigitStyle: (digitStyle) => set({ digitStyle }),
       isOnline: true,
       lastSyncError: null,
       lastSyncAttemptAt: null,
@@ -76,6 +81,7 @@ export const useAppStore = create<AppState>()(
         groupId: s.groupId,
         onboardedUserId: s.onboardedUserId,
         flags: s.flags,
+        digitStyle: s.digitStyle,
       }),
       onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
     }

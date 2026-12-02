@@ -118,7 +118,7 @@ export function SyncSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
           )}
           {state === "failed" && (
             <Link
-              href="/settings"
+              href="/settings/sync"
               className="inline-flex min-h-11 items-center rounded-xl border border-border px-4 text-sm font-semibold"
               onClick={() => onOpenChange(false)}
             >

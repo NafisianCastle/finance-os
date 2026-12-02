@@ -8,12 +8,14 @@ import { Button } from "@/components/ui/button";
 import { useNotificationText } from "@/components/notification-center";
 import { SharedChip } from "@/components/shared-toggle";
 import { GetStartedCard } from "@/components/get-started-card";
+import { TourCard } from "@/components/tour/tour-card";
 import { TransactionRow } from "@/components/transactions/transaction-row";
 import { computePace, daysLeftInMonth } from "@/domain/rules-engine/pace.rules";
 import { getBudgetsForMonth } from "@/infrastructure/db/dexie/helpers";
 import { useUiStore } from "@/store/ui-store";
 import { usePendingTxIds } from "@/hooks/use-pending-tx-ids";
 import { localYmd } from "@/lib/dates";
+import { localeWithDigits } from "@/lib/digits";
 import { cn, ymKey } from "@/lib/utils";
 import { useCategoryName } from "@/hooks/use-category-name";
 import { Badge } from "@/components/ui/badge";
@@ -64,7 +66,7 @@ export default function DashboardPage() {
   const t = useTranslations("Dashboard");
   const locale = useLocale();
   const categoryName = useCategoryName();
-  const { format, formatCompact } = useCurrencyFormatter();
+  const { format, formatCompact, digits } = useCurrencyFormatter();
   const MATURITY_LABELS: Record<string, string> = {
     budget: t("maturityBudget"),
     savings: t("maturitySavings"),
@@ -142,8 +144,8 @@ export default function DashboardPage() {
   }
 
   const dueDateFormatter = useMemo(
-    () => new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }),
-    [locale]
+    () => new Intl.DateTimeFormat(localeWithDigits(locale, digits), { month: "short", day: "numeric" }),
+    [locale, digits]
   );
   const formatDueDate = (ymd: string) => {
     const d = new Date(`${ymd.slice(0, 10)}T00:00:00`);
@@ -215,7 +217,7 @@ export default function DashboardPage() {
   const { maturity, cashflow, income, expense, trend, netWorth } = metrics;
   // analytics labels trend months in English; the series always ends at the
   // current month, so relabel each point with the locale's month name.
-  const monthFormatter = new Intl.DateTimeFormat(locale, { month: "short" });
+  const monthFormatter = new Intl.DateTimeFormat(localeWithDigits(locale, digits), { month: "short" });
   const localizedTrend = trend.map((point, i) => ({
     ...point,
     month: monthFormatter.format(new Date(now.getFullYear(), now.getMonth() - (trend.length - 1 - i), 1)),
@@ -243,6 +245,7 @@ export default function DashboardPage() {
     <AppShell title={t("title")}>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         <div className="space-y-4 lg:col-span-2">
+          <TourCard />
           <GetStartedCard />
           {cashflow.lowCashWarning && (
             <div className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">

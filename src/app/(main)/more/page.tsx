@@ -15,6 +15,7 @@ import {
   Landmark,
   Lock,
   Search,
+  CircleHelp,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -45,7 +46,13 @@ const GROUPS: { key: string; tiles: Tile[] }[] = [
       { href: "/shopping-lists", key: "shoppingLists", icon: ShoppingCart },
     ],
   },
-  { key: "groupApp", tiles: [{ href: "/settings", key: "settings", icon: Settings }] },
+  {
+    key: "groupApp",
+    tiles: [
+      { href: "/settings", key: "settings", icon: Settings },
+      { href: "/help", key: "help", icon: CircleHelp },
+    ],
+  },
 ];
 
 export default function MorePage() {

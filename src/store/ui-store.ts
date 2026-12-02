@@ -13,6 +13,10 @@ interface UiState {
   quickAddOpen: boolean;
   quickAddPreset: QuickAddPreset | null;
   paletteOpen: boolean;
+  /** True while the intro tour is showing. */
+  tourOpen: boolean;
+  startTour: () => void;
+  endTour: () => void;
   /** Bumped after data changes made outside a page (quick add, undo) so pages can reload. */
   dataVersion: number;
   bumpData: () => void;
@@ -26,6 +30,9 @@ export const useUiStore = create<UiState>()((set) => ({
   quickAddOpen: false,
   quickAddPreset: null,
   paletteOpen: false,
+  tourOpen: false,
+  startTour: () => set({ tourOpen: true, paletteOpen: false }),
+  endTour: () => set({ tourOpen: false }),
   dataVersion: 0,
   bumpData: () => set((s) => ({ dataVersion: s.dataVersion + 1 })),
   openQuickAdd: (preset) => set({ quickAddOpen: true, quickAddPreset: preset ?? null }),

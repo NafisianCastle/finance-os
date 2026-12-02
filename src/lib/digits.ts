@@ -35,3 +35,8 @@ export function normalizeAmountText(raw: string): string {
 export function isPartialAmount(s: string): boolean {
   return /^\d*\.?\d{0,2}$/.test(s);
 }
+
+/** Locale tag for Intl date/number formatting with an explicit digit system, e.g. "bn-u-nu-latn". */
+export function localeWithDigits(locale: string, digits: "latn" | "beng"): string {
+  return `${locale.split("-u-")[0]}-u-nu-${digits}`;
+}

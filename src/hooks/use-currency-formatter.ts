@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { useLocale } from "next-intl";
 import { useLiveQuery } from "dexie-react-hooks";
 import { getDb } from "@/infrastructure/db/dexie/database";
 import { useAppStore } from "@/store/app-store";
@@ -15,6 +16,11 @@ const MASK = "••••";
 export function useCurrencyFormatter() {
   const userId = useAppStore((s) => s.userId);
   const hideAmounts = useAppStore((s) => s.hideAmounts);
+  const digitStyle = useAppStore((s) => s.digitStyle);
+  // Amounts follow the UI language (cookie), not the stored profile locale,
+  // which mixes "bn-BD", "en" and "bn" values.
+  const uiLocale = useLocale();
+  const digits = digitStyle === "auto" ? (uiLocale.startsWith("bn") ? "beng" : "latn") : digitStyle;
   const profile = useLiveQuery(
     () =>
       userId
@@ -28,13 +34,13 @@ export function useCurrencyFormatter() {
 
   const format = useCallback(
     (minorUnits: number) =>
-      hideAmounts ? MASK : formatMoney(minorUnits, currencyCode, locale),
-    [currencyCode, locale, hideAmounts]
+      hideAmounts ? MASK : formatMoney(minorUnits, currencyCode, uiLocale, { digits }),
+    [currencyCode, uiLocale, digits, hideAmounts]
   );
   const formatCompact = useCallback(
     (minorUnits: number) =>
-      hideAmounts ? MASK : formatCompactMoney(minorUnits, currencyCode, locale),
-    [currencyCode, locale, hideAmounts]
+      hideAmounts ? MASK : formatCompactMoney(minorUnits, currencyCode, uiLocale, { digits }),
+    [currencyCode, uiLocale, digits, hideAmounts]
   );
   const toMinor = useCallback(
     (amount: number) => majorToMinorUnits(amount, currencyCode),
@@ -45,5 +51,5 @@ export function useCurrencyFormatter() {
     [currencyCode]
   );
 
-  return { currencyCode, locale, format, formatCompact, toMinor, toMajor, hideAmounts };
+  return { currencyCode, locale, digits, format, formatCompact, toMinor, toMajor, hideAmounts };
 }

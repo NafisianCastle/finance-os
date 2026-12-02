@@ -11,7 +11,7 @@ import { useToast } from "@/components/ui/toast";
 import { TransactionRow } from "@/components/transactions/transaction-row";
 import { useUiStore } from "@/store/ui-store";
 import { usePendingTxIds } from "@/hooks/use-pending-tx-ids";
-import { normalizeAmountText } from "@/lib/digits";
+import { localeWithDigits, normalizeAmountText } from "@/lib/digits";
 import { localYmd } from "@/lib/dates";
 import { LOCAL_USER_ID, useAppStore } from "@/store/app-store";
 import { getDb } from "@/infrastructure/db/dexie/database";
@@ -31,7 +31,7 @@ export default function TransactionsPage() {
   const t = useTranslations("Transactions");
   const locale = useLocale();
   const { toast } = useToast();
-  const { format } = useCurrencyFormatter();
+  const { format, digits } = useCurrencyFormatter();
   const categoryName = useCategoryName();
   const userId = useAppStore((s) => s.userId);
   const groupId = useAppStore((s) => s.groupId);
@@ -78,8 +78,8 @@ export default function TransactionsPage() {
   }, [load, dataVersion]);
 
   const dateFormatter = useMemo(
-    () => new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", day: "numeric" }),
-    [locale]
+    () => new Intl.DateTimeFormat(localeWithDigits(locale, digits), { year: "numeric", month: "short", day: "numeric" }),
+    [locale, digits]
   );
   const formatDate = (ymd: string) => {
     const d = new Date(`${ymd.slice(0, 10)}T00:00:00`);

@@ -37,7 +37,7 @@ function JoinGroupContent() {
     try {
       await joinGroupByCode(userId, code.trim());
       toast(t("groupJoined"), "success");
-      router.replace("/settings");
+      router.replace("/settings/household");
     } catch (e) {
       toast(e instanceof Error ? e.message : t("groupActionFailed"), "error");
     } finally {
