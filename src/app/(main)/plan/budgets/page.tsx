@@ -504,7 +504,7 @@ export default function BudgetsPage() {
             }
           />
         ) : (
-          <div className="space-y-3">
+          <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
             {budgets.map((b) => {
               const spent = spentMap[b.categoryId] ?? 0;
               const total = b.allocatedPoisha + b.carryPoisha;
