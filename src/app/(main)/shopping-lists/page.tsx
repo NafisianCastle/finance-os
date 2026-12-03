@@ -74,7 +74,7 @@ export default function ShoppingListsPage() {
           <EmptyState icon={ShoppingCart} title={t("emptyTitle")} description={t("emptyDescription")} />
         )}
 
-        <div className="space-y-3">
+        <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
           {lists?.map((list) => {
             const counts = itemCounts?.[list.id];
             return (

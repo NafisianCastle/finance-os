@@ -11,7 +11,7 @@ export function PlanTabs() {
   const pathname = usePathname();
   const t = useTranslations("Nav");
   return (
-    <nav aria-label={t("plan")} className="mb-4 flex rounded-xl bg-muted p-1">
+    <nav aria-label={t("plan")} className="mb-4 flex max-w-md rounded-xl bg-muted p-1">
       {PLAN_TABS.map((tab) => {
         const active = pathname === tab.href || pathname.startsWith(tab.href + "/");
         return (

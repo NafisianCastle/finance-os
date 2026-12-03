@@ -165,7 +165,8 @@ export default function AccountsPage() {
             action={<Button onClick={() => setAdding(true)}>{t("addAccount")}</Button>}
           />
         ) : (
-          groups.map((g) => (
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            {groups.map((g) => (
             <section key={g.key} aria-label={t(g.key as "groupCash")}>
               <h2 className="mb-1.5 px-1 text-xs font-semibold text-muted-foreground">{t(g.key as "groupCash")}</h2>
               <Card className="px-3.5 py-1">
@@ -191,7 +192,8 @@ export default function AccountsPage() {
                 ))}
               </Card>
             </section>
-          ))
+            ))}
+          </div>
         )}
 
         {accounts !== null && accounts.length > 0 && (

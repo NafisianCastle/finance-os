@@ -578,6 +578,7 @@ export default function InvestmentsPage() {
             }
           />
         )}
+        <div className="grid items-start gap-3 md:grid-cols-2">
         {rows.map(({ investment: inv, metrics: m, events }) => (
           <Card key={inv.id} className={m.isLoss ? "border-destructive/40" : ""}>
             <CardContent className="pt-4 space-y-3">
@@ -763,6 +764,7 @@ export default function InvestmentsPage() {
             </CardContent>
           </Card>
         ))}
+        </div>
       </div>
     </AppShell>
   );

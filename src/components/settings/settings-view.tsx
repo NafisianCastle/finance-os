@@ -389,7 +389,7 @@ export function SettingsView({ section }: { section: SettingsSection }) {
 
   return (
     <AppShell title={t(`section_${section}` as "section_profile")}>
-      <div className="space-y-4">
+      <div className="max-w-2xl space-y-4">
         {section === "profile" && (
           <>
             <Card>

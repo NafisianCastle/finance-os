@@ -225,6 +225,7 @@ export default function LoansGivenPage() {
             }
           />
         )}
+        <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
         {loans.map((l) => {
           const overdue = isLoanOverdue(l, today);
           return (
@@ -299,6 +300,7 @@ export default function LoansGivenPage() {
             </Card>
           );
         })}
+        </div>
       </div>
     </AppShell>
   );

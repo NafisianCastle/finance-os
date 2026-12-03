@@ -332,6 +332,7 @@ export default function PlannedPaymentsPage() {
           />
         )}
 
+        <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
         {plans.map((p) => {
           const isOverdue = p.nextDueDate < today;
           const isPay = p.direction === PLANNED_PAYMENT_DIRECTION.PAY;
@@ -379,6 +380,7 @@ export default function PlannedPaymentsPage() {
             </Card>
           );
         })}
+        </div>
       </div>
     </AppShell>
   );

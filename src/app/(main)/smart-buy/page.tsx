@@ -179,6 +179,8 @@ export default function SmartBuyPage() {
     <AppShell title={t("title")}>
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">{t("description")}</p>
+        <div className="grid items-start gap-4 md:grid-cols-2">
+          <div className="space-y-4">
         <div className="space-y-2">
           <Label>{t("productLabel")}</Label>
           <Input
@@ -225,6 +227,8 @@ export default function SmartBuyPage() {
           {t("saveEvaluation")}
         </Button>
 
+          </div>
+          <div className="md:sticky md:top-20">
         {result && (
           <Card className={result.hardUnsafe ? "border-destructive" : ""}>
             <CardHeader>
@@ -273,9 +277,12 @@ export default function SmartBuyPage() {
           </Card>
         )}
 
+          </div>
+        </div>
         {history.length > 0 && (
           <div className="space-y-2">
             <p className="text-sm font-medium">{t("pastEvaluations")}</p>
+            <div className="grid gap-2 md:grid-cols-2">
             {history.map((h) => (
               <Card key={h.id}>
                 <CardContent className="flex items-center justify-between gap-3 py-3">
@@ -292,6 +299,7 @@ export default function SmartBuyPage() {
                 </CardContent>
               </Card>
             ))}
+            </div>
           </div>
         )}
       </div>

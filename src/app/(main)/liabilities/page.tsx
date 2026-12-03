@@ -193,6 +193,7 @@ export default function LiabilitiesPage() {
             }
           />
         )}
+        <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
         {items.map((h) => (
           <Card key={h.id}>
             <CardContent className="py-4 space-y-2">
@@ -240,6 +241,7 @@ export default function LiabilitiesPage() {
             </CardContent>
           </Card>
         ))}
+        </div>
       </div>
     </AppShell>
   );

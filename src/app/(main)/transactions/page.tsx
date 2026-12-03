@@ -8,6 +8,8 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useToast } from "@/components/ui/toast";
+import { TransactionDetailPane } from "@/components/transactions/transaction-detail-pane";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { MonthCalendar } from "@/components/transactions/month-calendar";
 import { TransactionRow } from "@/components/transactions/transaction-row";
 import { useUiStore } from "@/store/ui-store";
@@ -61,6 +63,8 @@ export default function TransactionsPage() {
   const [accountFilter, setAccountFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [monthFilter, setMonthFilter] = useState("all");
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<"list" | "calendar">("list");
   const [calMonth, setCalMonth] = useState(() => localYmd(0).slice(0, 7));
   const [dayFilter, setDayFilter] = useState<string | null>(null);
@@ -99,6 +103,7 @@ export default function TransactionsPage() {
     () => [...new Set((txs ?? []).map((tx) => tx.categoryId))].sort(),
     [txs],
   );
+  const selectedTx = (txs ?? []).find((x) => x.id === selectedId) ?? null;
   const spentByDay = useMemo(() => {
     const m = new Map<string, number>();
     for (const tx of txs ?? []) {
@@ -299,7 +304,9 @@ export default function TransactionsPage() {
             }
           />
         ) : (
-          groups.map((g) => (
+          <div className="lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-4">
+            <div className="space-y-3">
+              {groups.map((g) => (
             <section key={g.date} aria-label={dayLabel(g.date)}>
               <div className="flex items-baseline justify-between px-1 pb-1.5 pt-2 text-xs font-semibold text-muted-foreground">
                 <span>{dayLabel(g.date)}</span>
@@ -307,11 +314,23 @@ export default function TransactionsPage() {
               </div>
               <Card className="px-3.5 py-1">
                 {g.items.map((tx) => (
-                  <TransactionRow key={tx.id} tx={tx} accountNames={accountNames} pending={pendingIds.has(tx.id)} />
+                  <TransactionRow
+                    key={tx.id}
+                    tx={tx}
+                    accountNames={accountNames}
+                    pending={pendingIds.has(tx.id)}
+                    onSelect={wide ? () => setSelectedId(tx.id) : undefined}
+                    selected={wide && selectedId === tx.id}
+                  />
                 ))}
               </Card>
             </section>
-          ))
+              ))}
+            </div>
+            <aside className="hidden lg:sticky lg:top-20 lg:block" aria-label={t("details")}>
+              <TransactionDetailPane tx={selectedTx} accountNames={accountNames} onDeleted={() => setSelectedId(null)} />
+            </aside>
+          </div>
         )}
         {showLoadOlder && (
           <Button

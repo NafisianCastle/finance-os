@@ -353,7 +353,17 @@
     "calendar": "খরচের ক্যালেন্ডার",
     "previousMonth": "আগের মাস",
     "nextMonth": "পরের মাস",
-    "noSpending": "কোনো খরচ নেই"
+    "noSpending": "কোনো খরচ নেই",
+    "selectToSeeDetails": "বিস্তারিত দেখতে একটি লেনদেন বেছে নিন।",
+    "details": "লেনদেনের বিস্তারিত",
+    "detailCategory": "ক্যাটাগরি",
+    "detailAccount": "অ্যাকাউন্ট",
+    "detailDate": "তারিখ",
+    "detailMerchant": "দোকান",
+    "detailNote": "নোট",
+    "detailTag": "ট্যাগ",
+    "impulse": "হঠাৎ কেনা",
+    "edit": "সম্পাদনা"
   },
   "Budgets": {
     "title": "বাজেট",

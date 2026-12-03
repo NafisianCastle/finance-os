@@ -353,7 +353,17 @@
     "calendar": "Spending calendar",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
-    "noSpending": "no spending"
+    "noSpending": "no spending",
+    "selectToSeeDetails": "Select a transaction to see its details here.",
+    "details": "Transaction details",
+    "detailCategory": "Category",
+    "detailAccount": "Account",
+    "detailDate": "Date",
+    "detailMerchant": "Shop",
+    "detailNote": "Note",
+    "detailTag": "Tag",
+    "impulse": "Impulse buy",
+    "edit": "Edit"
   },
   "Budgets": {
     "title": "Budgets",

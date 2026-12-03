@@ -303,6 +303,7 @@ export default function DebtPage() {
             }
           />
         )}
+        <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
         {debts.map((d) => {
           const isOverdue = d.dueDate && d.dueDate < today && d.status === DEBT_STATUS.ACTIVE;
           return (
@@ -382,6 +383,7 @@ export default function DebtPage() {
             </Card>
           );
         })}
+        </div>
       </div>
     </AppShell>
   );

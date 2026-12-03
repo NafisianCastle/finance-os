@@ -234,7 +234,8 @@ export default function GoalsPage() {
             }
           />
         ) : (
-          goals.map((g) => {
+          <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {goals.map((g) => {
             const pct = g.targetPoisha > 0 ? (g.savedPoisha / g.targetPoisha) * 100 : 0;
             const remaining = g.targetPoisha - g.savedPoisha;
             let monthlyHint: string;
@@ -319,7 +320,8 @@ export default function GoalsPage() {
                 </CardContent>
               </Card>
             );
-          })
+          })}
+          </div>
         )}
       </div>
     </AppShell>
