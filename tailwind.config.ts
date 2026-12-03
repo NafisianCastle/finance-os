@@ -56,10 +56,10 @@ const config: Config = {
           border: "oklch(var(--sidebar-border) / <alpha-value>)",
           ring: "oklch(var(--sidebar-ring) / <alpha-value>)",
         },
-        success: "hsl(var(--success) / <alpha-value>)",
+        success: "oklch(var(--success) / <alpha-value>)",
         warning: {
-          DEFAULT: "hsl(var(--warning) / <alpha-value>)",
-          foreground: "hsl(var(--warning-foreground) / <alpha-value>)",
+          DEFAULT: "oklch(var(--warning) / <alpha-value>)",
+          foreground: "oklch(var(--warning-foreground) / <alpha-value>)",
         },
       },
       borderRadius: {

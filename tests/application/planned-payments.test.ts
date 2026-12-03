@@ -4,8 +4,11 @@ import { getDb, resetLocalDatabase } from "@/infrastructure/db/dexie/database";
 import {
   addPlannedPayment,
   deletePlannedPayment,
+  isReviewDue,
   listPlannedPayments,
   markPlannedPaymentPaid,
+  skipPlannedPayment,
+  snoozePlannedPayment,
   updatePlannedPayment,
   type PlannedPaymentInput,
 } from "@/application/planned-payments";
@@ -71,5 +74,63 @@ describe("planned payments group behaviour", () => {
     const p = await addPlannedPayment(TEAMMATE, input, OTHER_GROUP);
     await markPlannedPaymentPaid(ME, p, GROUP);
     expect(await getDb().transactions.count()).toBe(0);
+  });
+});
+
+describe("review queue: snooze and skip", () => {
+  const baseInput = {
+    direction: 1,
+    amountPoisha: 120_000,
+    accountId: "acc-1",
+    categoryId: "bills",
+    counterparty: "Link3",
+    nextDueDate: "2026-11-28",
+    isRecurring: true,
+    recurrenceInterval: 2,
+  };
+
+  beforeEach(async () => {
+    await resetLocalDatabase();
+    await getDb().accounts.put(makeAccount({ id: "acc-1" }));
+  });
+
+  it("treats snoozed and future plans as not due", async () => {
+    const plan = await addPlannedPayment(ME, baseInput);
+    expect(isReviewDue(plan, "2026-11-28")).toBe(true);
+    expect(isReviewDue(plan, "2026-11-27")).toBe(false);
+    const snoozed = await snoozePlannedPayment(ME, plan, "2026-12-02");
+    expect(isReviewDue(snoozed, "2026-11-30")).toBe(false);
+    expect(isReviewDue(snoozed, "2026-12-02")).toBe(true);
+  });
+
+  it("only sends snoozed_until when it was set or cleared", async () => {
+    const plan = await addPlannedPayment(ME, baseInput);
+    expect(await lastUpsert("planned_payments", plan.id)).not.toHaveProperty("snoozed_until");
+    await snoozePlannedPayment(ME, plan, "2026-12-02");
+    expect((await lastUpsert("planned_payments", plan.id))?.snoozed_until).toBe("2026-12-02");
+  });
+
+  it("skipping a recurring plan rolls it forward without a transaction and clears the snooze", async () => {
+    const plan = await addPlannedPayment(ME, baseInput);
+    const snoozed = await snoozePlannedPayment(ME, plan, "2026-12-02");
+    const skipped = await skipPlannedPayment(ME, snoozed);
+    expect(skipped.nextDueDate).toBe("2026-12-28");
+    expect(skipped.snoozedUntil).toBeNull();
+    expect((await lastUpsert("planned_payments", plan.id))?.snoozed_until).toBeNull();
+    expect(await getDb().transactions.count()).toBe(0);
+  });
+
+  it("skipping a one-off plan drops it", async () => {
+    const plan = await addPlannedPayment(ME, { ...baseInput, isRecurring: false, recurrenceInterval: null });
+    await skipPlannedPayment(ME, plan);
+    expect((await getDb().plannedPayments.get(plan.id))?.deletedAt).toBeTruthy();
+  });
+
+  it("paying a snoozed recurring plan clears the snooze", async () => {
+    const plan = await addPlannedPayment(ME, baseInput);
+    const snoozed = await snoozePlannedPayment(ME, plan, "2026-12-02");
+    const paid = await markPlannedPaymentPaid(ME, snoozed);
+    expect(paid.snoozedUntil).toBeNull();
+    expect(paid.nextDueDate).toBe("2026-12-28");
   });
 });

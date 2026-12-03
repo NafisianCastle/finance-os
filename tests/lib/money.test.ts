@@ -46,37 +46,56 @@ describe("majorToMinorUnits / minorUnitsToMajor", () => {
 });
 
 describe("formatMoney", () => {
-  it("formats BDT minor units as a localized currency string", () => {
-    const out = formatMoney(150000, "BDT", "en-US");
-    expect(out).toContain("1,500");
+  it("puts the taka sign first and uses lakh grouping", () => {
+    expect(formatMoney(12_345_600, "BDT", "en")).toBe("৳1,23,456");
+    expect(formatMoney(-12_345_600, "BDT", "en")).toBe("-৳1,23,456");
+    expect(formatMoney(150_000, "BDT", "en-US")).toBe("৳1,500");
+  });
+
+  it("hides .00 on whole amounts but keeps poisha otherwise", () => {
+    expect(formatMoney(150_000, "BDT", "en")).toBe("৳1,500");
+    expect(formatMoney(150_050, "BDT", "en")).toBe("৳1,500.50");
+    expect(formatMoney(150_000, "BDT", "en", { fraction: "always" })).toBe("৳1,500.00");
   });
 
   it("formats zero", () => {
-    const out = formatMoney(0, "BDT", "en-US");
-    expect(out).toMatch(/0(\.00)?/);
+    expect(formatMoney(0, "BDT", "en")).toBe("৳0");
+  });
+
+  it("uses Bangla digits for a Bangla UI by default, and honours the digits option", () => {
+    expect(formatMoney(12_345_600, "BDT", "bn")).toBe("৳১,২৩,৪৫৬");
+    expect(formatMoney(12_345_600, "BDT", "bn", { digits: "latn" })).toBe("৳1,23,456");
+    expect(formatMoney(12_345_600, "BDT", "en", { digits: "beng" })).toBe("৳১,২৩,৪৫৬");
+  });
+
+  it("keeps the UI locale grouping for other currencies", () => {
+    expect(formatMoney(123_456_700, "USD", "en-US")).toBe("$1,234,567");
+    expect(formatMoney(500, "JPY", "en-US")).toBe("¥500");
   });
 });
 
 describe("formatCompact", () => {
-  it("compacts millions with M suffix", () => {
-    const out = formatCompact(majorToMinorUnits(2_500_000, "BDT"), "BDT", "en-US");
-    expect(out).toMatch(/2\.5M/);
+  it("uses crore, lakh and thousand for taka", () => {
+    expect(formatCompact(majorToMinorUnits(12_000_000, "BDT"), "BDT", "en")).toBe("৳1.2Cr");
+    expect(formatCompact(majorToMinorUnits(350_000, "BDT"), "BDT", "en")).toBe("৳3.5L");
+    expect(formatCompact(majorToMinorUnits(4_200, "BDT"), "BDT", "en")).toBe("৳4.2k");
   });
 
-  it("compacts thousands with k suffix", () => {
-    const out = formatCompact(majorToMinorUnits(4_200, "BDT"), "BDT", "en-US");
-    expect(out).toMatch(/4\.2k/);
+  it("uses Bangla suffixes and digits when asked", () => {
+    expect(formatCompact(majorToMinorUnits(350_000, "BDT"), "BDT", "bn")).toBe("৳৩.৫লা");
+    expect(formatCompact(majorToMinorUnits(12_000_000, "BDT"), "BDT", "bn")).toBe("৳১.২কো");
+  });
+
+  it("uses millions for non-South-Asian currencies", () => {
+    expect(formatCompact(majorToMinorUnits(2_500_000, "USD"), "USD", "en-US")).toBe("$2.5M");
   });
 
   it("falls back to full formatMoney below 1000", () => {
-    const compact = formatCompact(majorToMinorUnits(500, "BDT"), "BDT", "en-US");
-    const full = formatMoney(majorToMinorUnits(500, "BDT"), "BDT", "en-US");
-    expect(compact).toBe(full);
+    const compact = formatCompact(majorToMinorUnits(500, "BDT"), "BDT", "en");
+    expect(compact).toBe(formatMoney(majorToMinorUnits(500, "BDT"), "BDT", "en"));
   });
 
-  it("compacts negative amounts by magnitude", () => {
-    const out = formatCompact(majorToMinorUnits(-3_000, "BDT"), "BDT", "en-US");
-    expect(out).toContain("3.0k");
-    expect(out).toContain("-");
+  it("compacts negative amounts by magnitude with the sign first", () => {
+    expect(formatCompact(majorToMinorUnits(-3_000, "BDT"), "BDT", "en")).toBe("-৳3.0k");
   });
 });

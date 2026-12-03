@@ -9,10 +9,11 @@ import { ToastProvider } from "@/components/ui/toast";
 import { ConfirmDialogProvider } from "@/components/ui/confirm-dialog";
 import { UpdateBanner } from "@/components/update-banner";
 import "./globals.css";
-import { Geist } from "next/font/google";
+import { Geist, Hind_Siliguri } from "next/font/google";
 import { cn } from "@/lib/utils";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+const bengali = Hind_Siliguri({subsets:['bengali','latin'],weight:['400','500','600','700'],variable:'--font-bengali',display:'swap'});
 
 export const metadata: Metadata = {
   title: "Finance OS",
@@ -22,10 +23,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0d9488",
+  themeColor: "#0a6b57",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
+  viewportFit: "cover",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -33,7 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const messages = await getMessages();
 
   return (
-    <html lang={locale} suppressHydrationWarning className={cn("font-sans", geist.variable)}>
+    <html lang={locale} suppressHydrationWarning className={cn("font-sans", geist.variable, bengali.variable)}>
       <body>
         <NextIntlClientProvider locale={locale} messages={messages}>
           <SerwistProvider swUrl="/sw.js" disable={process.env.NODE_ENV === "development"}>

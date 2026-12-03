@@ -34,6 +34,14 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  async redirects() {
+    return [
+      { source: "/budgets", destination: "/plan/budgets", permanent: true },
+      { source: "/goals", destination: "/plan/goals", permanent: true },
+      { source: "/planned-payments", destination: "/plan/upcoming", permanent: true },
+      { source: "/plan", destination: "/plan/budgets", permanent: false },
+    ];
+  },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

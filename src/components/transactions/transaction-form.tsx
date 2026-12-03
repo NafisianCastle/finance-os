@@ -6,6 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SharedToggle } from "@/components/shared-toggle";
 import { useToast } from "@/components/ui/toast";
+import { useLiveQuery } from "dexie-react-hooks";
+import { listCustomCategories } from "@/application/categories";
+import { topMerchants } from "@/application/merchant-memory";
 import { getDb } from "@/infrastructure/db/dexie/database";
 import { scoped } from "@/infrastructure/db/dexie/helpers";
 import type { Account, Transaction } from "@/infrastructure/db/dexie/schema";
@@ -37,13 +40,25 @@ export interface TransactionFormValues {
 /** Category stored on transfers (they don't count as spending in any category). */
 const TRANSFER_CATEGORY_ID = "other";
 
+export interface TransactionFormDefaults {
+  type?: number;
+  amount?: string;
+  categoryId?: string;
+  accountId?: string;
+  note?: string;
+  merchant?: string;
+}
+
 export function TransactionForm({
   initial,
+  defaults,
   onSubmit,
   submitLabel,
   extraAction,
 }: {
   initial?: Transaction;
+  /** Pre-fill for a new transaction (e.g. a quick-add draft). Ignored when editing. */
+  defaults?: TransactionFormDefaults;
   onSubmit: (data: TransactionFormValues) => Promise<void>;
   submitLabel: string;
   extraAction?: React.ReactNode;
@@ -55,14 +70,15 @@ export function TransactionForm({
   const userId = useAppStore((s) => s.userId);
   const groupId = useAppStore((s) => s.groupId);
   const [accounts, setAccounts] = useState<Account[]>([]);
-  const [type, setType] = useState<number>(initial?.type ?? TX_TYPES.EXPENSE);
-  const [amount, setAmount] = useState(initial ? String(toMajor(initial.amountPoisha)) : "");
-  const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "food");
-  const [accountId, setAccountId] = useState(initial?.accountId ?? "");
+  const customCategories = useLiveQuery(() => (userId ? listCustomCategories(userId) : []), [userId], []);
+  const [type, setType] = useState<number>(initial?.type ?? defaults?.type ?? TX_TYPES.EXPENSE);
+  const [amount, setAmount] = useState(initial ? String(toMajor(initial.amountPoisha)) : (defaults?.amount ?? ""));
+  const [categoryId, setCategoryId] = useState(initial?.categoryId ?? defaults?.categoryId ?? "food");
+  const [accountId, setAccountId] = useState(initial?.accountId ?? defaults?.accountId ?? "");
   const [toAccountId, setToAccountId] = useState(initial?.toAccountId ?? "");
   const [shared, setShared] = useState(!!groupId);
-  const [note, setNote] = useState(initial?.note ?? "");
-  const [merchant, setMerchant] = useState(initial?.merchant ?? "");
+  const [note, setNote] = useState(initial?.note ?? defaults?.note ?? "");
+  const [merchant, setMerchant] = useState(initial?.merchant ?? defaults?.merchant ?? "");
   const [date, setDate] = useState(initial?.date ?? new Date().toISOString().slice(0, 10));
   const [loading, setLoading] = useState(false);
 
@@ -77,7 +93,7 @@ export function TransactionForm({
       .toArray()
       .then((a) => {
         setAccounts(a);
-        const sourceId = initial?.accountId ?? a[0]?.id;
+        const sourceId = initial?.accountId ?? defaults?.accountId ?? a[0]?.id;
         if (!initial && sourceId) setAccountId(sourceId);
         // Pre-select a destination different from the source for transfers.
         if (!initial?.toAccountId) setToAccountId(a.find((x) => x.id !== sourceId)?.id ?? "");
@@ -88,20 +104,7 @@ export function TransactionForm({
   // Load merchant suggestions when category changes
   useEffect(() => {
     if (!userId || type !== TX_TYPES.EXPENSE) return;
-    scoped(getDb().transactions, userId, groupId)
-      .filter((tx) => tx.type === TX_TYPES.EXPENSE && tx.categoryId === categoryId && !!tx.merchant)
-      .toArray()
-      .then((txs) => {
-        const counts: Record<string, number> = {};
-        for (const tx of txs) {
-          if (tx.merchant) counts[tx.merchant] = (counts[tx.merchant] ?? 0) + 1;
-        }
-        const sorted = Object.entries(counts)
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 5)
-          .map(([name]) => name);
-        setMerchantSuggestions(sorted);
-      });
+    topMerchants(userId, groupId, categoryId).then(setMerchantSuggestions);
   }, [userId, groupId, categoryId, type]);
 
   // Close suggestions on outside click
@@ -242,6 +245,9 @@ export function TransactionForm({
           >
             {SYSTEM_CATEGORIES.filter((c) => !["income", "savings", "investment"].includes(c.id)).map((c) => (
               <option key={c.id} value={c.id}>{categoryName(c.id)}</option>
+            ))}
+            {customCategories.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </select>
         </div>

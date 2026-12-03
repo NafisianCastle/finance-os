@@ -73,8 +73,8 @@ export function IncomeExpenseTrendChart({
           tick={{ fontSize: 10 }}
         />
         <Tooltip formatter={(v) => formatMoney(Number(v ?? 0))} />
-        <Bar dataKey="income" fill="hsl(160 84% 32%)" radius={[4, 4, 0, 0]} />
-        <Bar dataKey="expense" fill="hsl(0 72% 51%)" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="income" fill="oklch(var(--success))" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="expense" fill="oklch(var(--destructive))" radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );

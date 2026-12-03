@@ -32,6 +32,8 @@ export function toPlannedPaymentPayload(p: PlannedPayment): Record<string, unkno
     recurrence_interval_smallint: p.recurrenceInterval ?? null,
     status_smallint: p.status,
     note: p.note ?? null,
+    // Only sent when set or cleared, so clients/servers without migration 013 are unaffected.
+    ...(p.snoozedUntil !== undefined ? { snoozed_until: p.snoozedUntil } : {}),
   };
 }
 
@@ -144,12 +146,84 @@ export async function markPlannedPaymentPaid(
 
   if (plan.isRecurring && plan.recurrenceInterval) {
     const nextDueDate = advanceDate(plan.nextDueDate, plan.recurrenceInterval);
-    const updated: PlannedPayment = { ...plan, nextDueDate, updatedAt: now };
-    await db.plannedPayments.update(plan.id, { nextDueDate, updatedAt: now });
+    const updated: PlannedPayment = {
+      ...plan,
+      nextDueDate,
+      updatedAt: now,
+      ...(plan.snoozedUntil ? { snoozedUntil: null } : {}),
+    };
+    await db.plannedPayments.update(plan.id, {
+      nextDueDate,
+      updatedAt: now,
+      ...(plan.snoozedUntil ? { snoozedUntil: null } : {}),
+    });
     await enqueueSync("planned_payments", plan.id, "upsert", toPlannedPaymentPayload(updated));
     return updated;
   }
 
+  await db.plannedPayments.update(plan.id, {
+    status: PLANNED_PAYMENT_STATUS.CANCELLED,
+    deletedAt: now,
+    updatedAt: now,
+  });
+  await enqueueSync("planned_payments", plan.id, "delete", { id: plan.id });
+  return { ...plan, status: PLANNED_PAYMENT_STATUS.CANCELLED, deletedAt: now, updatedAt: now };
+}
+
+/** Due (today or earlier), active and not snoozed past `today`: what the review queue shows. */
+export function isReviewDue(plan: PlannedPayment, today: string): boolean {
+  return (
+    plan.status === PLANNED_PAYMENT_STATUS.ACTIVE &&
+    !plan.deletedAt &&
+    plan.nextDueDate <= today &&
+    (!plan.snoozedUntil || plan.snoozedUntil <= today)
+  );
+}
+
+/** Hides a plan from the review queue and due reminders until `until` (YYYY-MM-DD). */
+export async function snoozePlannedPayment(
+  userId: string,
+  plan: PlannedPayment,
+  until: string,
+  groupId: string | null = null
+) {
+  const db = getDb();
+  if (!isVisible(plan, userId, groupId)) return plan;
+  const now = new Date().toISOString();
+  const updated: PlannedPayment = { ...plan, snoozedUntil: until, updatedAt: now };
+  await db.plannedPayments.update(plan.id, { snoozedUntil: until, updatedAt: now });
+  await enqueueSync("planned_payments", plan.id, "upsert", toPlannedPaymentPayload(updated));
+  return updated;
+}
+
+/**
+ * Skips the due occurrence without recording a transaction: recurring plans
+ * roll forward to the next date, one-off plans are dropped.
+ */
+export async function skipPlannedPayment(
+  userId: string,
+  plan: PlannedPayment,
+  groupId: string | null = null
+) {
+  const db = getDb();
+  if (!isVisible(plan, userId, groupId)) return plan;
+  const now = new Date().toISOString();
+  if (plan.isRecurring && plan.recurrenceInterval) {
+    const nextDueDate = advanceDate(plan.nextDueDate, plan.recurrenceInterval);
+    const updated: PlannedPayment = {
+      ...plan,
+      nextDueDate,
+      updatedAt: now,
+      ...(plan.snoozedUntil ? { snoozedUntil: null } : {}),
+    };
+    await db.plannedPayments.update(plan.id, {
+      nextDueDate,
+      updatedAt: now,
+      ...(plan.snoozedUntil ? { snoozedUntil: null } : {}),
+    });
+    await enqueueSync("planned_payments", plan.id, "upsert", toPlannedPaymentPayload(updated));
+    return updated;
+  }
   await db.plannedPayments.update(plan.id, {
     status: PLANNED_PAYMENT_STATUS.CANCELLED,
     deletedAt: now,

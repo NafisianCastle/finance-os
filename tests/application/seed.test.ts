@@ -29,6 +29,20 @@ describe("seedUserData", () => {
     expect(categories).toHaveLength(SYSTEM_CATEGORIES.length);
   });
 
+  it("seeds only the accounts chosen in onboarding, with opening balances", async () => {
+    await seedUserData(USER_ID, 0, "BDT", "en", [
+      { name: "Cash", type: 1, balance: 1_500 },
+      { name: "bKash", type: 3, balance: 250.5 },
+    ]);
+    const accounts = await getDb().accounts.where("userId").equals(USER_ID).toArray();
+    expect(accounts.map((a) => [a.name, a.type, a.balancePoisha]).sort()).toEqual([
+      ["Cash", 1, 150_000],
+      ["bKash", 3, 25_050],
+    ]);
+    const queued = await getDb().syncQueue.toArray();
+    expect(queued.filter((q) => q.table === "accounts")).toHaveLength(2);
+  });
+
   it("queues sync entries for the profile and each account", async () => {
     await seedUserData(USER_ID, 20_000, "BDT", "en");
     const queued = await getDb().syncQueue.toArray();

@@ -318,7 +318,7 @@ export default function ReportsPage() {
   return (
     <AppShell title={t("title")}>
       <div className="space-y-4">
-        <div className="flex items-center justify-between rounded-lg border border-border bg-card px-2 py-1.5">
+        <div className="flex max-w-md items-center justify-between rounded-lg border border-border bg-card px-2 py-1.5">
           <button
             type="button"
             aria-label={t("previousMonth")}
@@ -343,7 +343,7 @@ export default function ReportsPage() {
           <p className="text-muted-foreground text-sm text-center py-8">{t("loading")}</p>
         ) : (
         <>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Card>
             <CardContent className="pt-4">
               <p className="text-xs text-muted-foreground">{t("income")}</p>
@@ -374,6 +374,7 @@ export default function ReportsPage() {
           </Card>
         </div>
 
+        <div className="grid items-start gap-4 lg:grid-cols-2">
         {categoryBreakdown.length > 0 && (
           <Card>
             <CardHeader>
@@ -424,7 +425,7 @@ export default function ReportsPage() {
 
         {/* Spending patterns */}
         {patterns && (
-          <Card>
+          <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle className="text-base">{t("spendingPatterns")}</CardTitle>
             </CardHeader>
@@ -503,6 +504,8 @@ export default function ReportsPage() {
             </CardContent>
           </Card>
         )}
+
+        </div>
 
         {/* Export */}
         <Card>

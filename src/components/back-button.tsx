@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-const ROOT_PATHS = ["/dashboard", "/transactions", "/budgets", "/goals", "/more"];
+import { ROOT_PATHS } from "@/lib/nav";
 
 export function BackButton() {
   const t = useTranslations("Common");

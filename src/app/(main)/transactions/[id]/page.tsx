@@ -1,9 +1,10 @@
 "use client";
 
-import { deleteTransaction, updateTransaction } from "@/application/transactions";
+import { deleteTransaction, restoreTransaction, updateTransaction } from "@/application/transactions";
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
-import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useToast } from "@/components/ui/toast";
+import { useUiStore } from "@/store/ui-store";
 import { TransactionForm } from "@/components/transactions/transaction-form";
 import { getDb } from "@/infrastructure/db/dexie/database";
 import { isVisible } from "@/infrastructure/db/dexie/helpers";
@@ -22,7 +23,8 @@ export default function EditTransactionPage() {
   const params = useParams<{ id: string }>();
   const userId = useAppStore((s) => s.userId);
   const groupId = useAppStore((s) => s.groupId);
-  const confirm = useConfirm();
+  const { toast } = useToast();
+  const bumpData = useUiStore((s) => s.bumpData);
   const [tx, setTx] = useState<Transaction | null | undefined>(undefined);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -35,17 +37,21 @@ export default function EditTransactionPage() {
 
   async function handleDelete() {
     if (!userId || !tx) return;
-    const ok = await confirm({
-      title: tList("delete"),
-      description: tList("deleteConfirm"),
-      confirmLabel: tCommon("delete"),
-      variant: "destructive",
-    });
-    if (!ok) return;
     setIsDeleting(true);
     try {
-      await deleteTransaction(userId, tx.id);
+      await deleteTransaction(userId, tx.id, groupId);
+      bumpData();
       router.push("/transactions");
+      toast(tList("deleted"), "info", {
+        duration: 6000,
+        action: {
+          label: tCommon("undo"),
+          onClick: async () => {
+            await restoreTransaction(userId, tx.id, groupId);
+            bumpData();
+          },
+        },
+      });
     } finally {
       setIsDeleting(false);
     }

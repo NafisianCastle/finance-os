@@ -9,13 +9,13 @@ import { useNotificationStore, type AppNotification } from "@/store/notification
 
 const PRIORITY_COLOR: Record<string, string> = {
   high: "text-destructive",
-  medium: "text-yellow-500",
+  medium: "text-warning",
   low: "text-muted-foreground",
 };
 
 const PRIORITY_DOT: Record<string, string> = {
   high: "bg-destructive",
-  medium: "bg-yellow-500",
+  medium: "bg-warning",
   low: "bg-muted-foreground",
 };
 

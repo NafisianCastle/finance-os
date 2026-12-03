@@ -101,6 +101,8 @@ export interface PlannedPayment extends BaseRecord {
   recurrenceInterval?: number | null;
   status: number;
   note?: string;
+  /** Hidden from the review queue and due reminders until this date (YYYY-MM-DD). Not indexed. */
+  snoozedUntil?: string | null;
 }
 
 export interface Budget extends BaseRecord {

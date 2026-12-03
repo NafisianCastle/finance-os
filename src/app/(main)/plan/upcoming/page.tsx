@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { AppShell } from "@/components/app-shell";
+import { PlanTabs } from "@/components/plan-tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AmountInput } from "@/components/ui/amount-input";
@@ -18,6 +19,7 @@ import { PLANNED_PAYMENT_DIRECTION, PLANNED_PAYMENT_STATUS, RECURRENCE_INTERVAL,
 import {
   addPlannedPayment,
   deletePlannedPayment,
+  isReviewDue,
   listPlannedPayments,
   markPlannedPaymentPaid,
   updatePlannedPayment,
@@ -25,6 +27,9 @@ import {
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Sheet } from "@/components/ui/sheet";
+import Link from "next/link";
+import { Plus as PlusIcon } from "lucide-react";
 import { SharedChip, SharedToggle } from "@/components/shared-toggle";
 import { useCategoryName } from "@/hooks/use-category-name";
 import { CalendarClock, Repeat } from "lucide-react";
@@ -45,6 +50,7 @@ export default function PlannedPaymentsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
 
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [direction, setDirection] = useState<number>(PLANNED_PAYMENT_DIRECTION.PAY);
   const [amount, setAmount] = useState("");
   const [accountId, setAccountId] = useState("");
@@ -78,6 +84,7 @@ export default function PlannedPaymentsPage() {
   }, [userId, groupId]);
 
   function resetForm() {
+    setFormOpen(false);
     setEditingId(null);
     setDirection(PLANNED_PAYMENT_DIRECTION.PAY);
     setAmount("");
@@ -102,7 +109,7 @@ export default function PlannedPaymentsPage() {
     setRecurrenceInterval(plan.recurrenceInterval ?? RECURRENCE_INTERVAL.MONTHLY);
     setNote(plan.note ?? "");
     setError("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setFormOpen(true);
   }
 
   async function savePlan() {
@@ -191,12 +198,21 @@ export default function PlannedPaymentsPage() {
 
   return (
     <AppShell title={t("title")}>
+      <PlanTabs />
       <div className="space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{editingId ? t("editPlan") : t("addPlan")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
+        <div className="flex justify-end">
+          <Button onClick={() => setFormOpen(true)}>
+            <PlusIcon className="h-4 w-4" />
+            {t("newPlan")}
+          </Button>
+        </div>
+        <Sheet
+          open={formOpen}
+          onOpenChange={(o) => (o ? setFormOpen(true) : resetForm())}
+          title={editingId ? t("editPlan") : t("addPlan")}
+          fullScreen
+        >
+          <div className="space-y-3 pt-1">
             <div className="flex gap-2">
               <Button
                 type="button"
@@ -289,23 +305,34 @@ export default function PlannedPaymentsPage() {
 
             {error && <p className="text-sm text-destructive">{error}</p>}
 
-            <div className="flex gap-2">
-              <Button onClick={savePlan} className="flex-1" loading={isSaving}>
+            <Button onClick={savePlan} className="w-full" loading={isSaving}>
                 {editingId ? t("save") : t("addPlan")}
               </Button>
-              {editingId && (
-                <Button variant="ghost" onClick={resetForm}>
-                  {t("cancel")}
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
+          </div>
+        </Sheet>
+        {plans.filter((p) => isReviewDue(p, todayIso())).length > 0 && (
+          <Link
+            href="/plan/upcoming/review"
+            className="flex min-h-12 items-center justify-center rounded-xl border border-primary/40 bg-primary/10 px-4 text-sm font-semibold text-primary"
+          >
+            {t("reviewDue", { count: plans.filter((p) => isReviewDue(p, todayIso())).length })}
+          </Link>
+        )}
         {plans.length === 0 && (
-          <EmptyState icon={CalendarClock} title={t("emptyTitle")} description={t("emptyDescription")} />
+          <EmptyState
+            icon={CalendarClock}
+            title={t("emptyTitle")}
+            description={t("emptyDescription")}
+            action={
+              <Button onClick={() => setFormOpen(true)}>
+                <PlusIcon className="h-4 w-4" />
+                {t("newPlan")}
+              </Button>
+            }
+          />
         )}
 
+        <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
         {plans.map((p) => {
           const isOverdue = p.nextDueDate < today;
           const isPay = p.direction === PLANNED_PAYMENT_DIRECTION.PAY;
@@ -353,6 +380,7 @@ export default function PlannedPaymentsPage() {
             </Card>
           );
         })}
+        </div>
       </div>
     </AppShell>
   );
