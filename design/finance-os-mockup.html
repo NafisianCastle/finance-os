@@ -643,8 +643,8 @@ V.help=()=>`<div class="grid2"><section class="card"><h2>${svg('play')}${t('repl
 
 /* ---------- routing ---------- */
 const VALID=['home','tx','plan','more','accounts','reports','debts','loans','held','investments','smartbuy','shopping','settings','help'];
-function go(r,push){let sub=null;if(r.startsWith('plan-')){sub=r.slice(5);r='plan'}if(!VALID.includes(r))r='home';if(sub)S.planTab=sub;S.route=r;if(push!==false){const h='#'+(r==='plan'?'plan-'+S.planTab:r);if(location.hash!==h)history.pushState(null,'',h)}render();window.scrollTo(0,0)}
-function render(){shell();const v=document.getElementById('view');v.innerHTML=V[S.route]();}
+function go(r,push){let sub=null;if(r.startsWith('plan-')){sub=r.slice(5);r='plan'}if(!VALID.includes(r))r='home';if(['budgets','goals','upcoming'].includes(sub))S.planTab=sub;S.route=r;if(push!==false){const h='#'+(r==='plan'?'plan-'+S.planTab:r);if(location.hash!==h)history.pushState(null,'',h)}render();window.scrollTo(0,0)}
+function render(){shell();const v=document.getElementById('view');v.innerHTML=(Object.hasOwn(V,S.route)?V[S.route]:V.home)();}
 addEventListener('popstate',()=>go((location.hash||'#home').slice(1),false));
 addEventListener('resize',()=>{shell();if(TOUR)placeTour()});
 
@@ -787,7 +787,7 @@ const A={
  toast:a=>toast(t(a)),palrun:a=>{const it=PAL.items[a];closeSheet(true);it.run()},palqa:a=>{closeSheet(true);openQA({amt:a})},
  tnext:()=>{if(TOUR.i<STEPS.length-1){TOUR.i++;showStep()}else endTour()},tprev:()=>{if(TOUR.i){TOUR.i--;showStep()}},tskip:()=>endTour(),tbal:()=>{endTour();go('accounts')}};
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g&&!e.target.closest('[data-act]')){e.preventDefault();closeSheet(true);go(g.dataset.go);return}
- const b=e.target.closest('[data-act]');if(b){if(b.tagName==='INPUT'&&b.type==='checkbox'){A[b.dataset.act]&&A[b.dataset.act](b.dataset.arg);return}e.preventDefault();A[b.dataset.act]&&A[b.dataset.act](b.dataset.arg);return}
+ const b=e.target.closest('[data-act]');if(b){const fn=Object.hasOwn(A,b.dataset.act)&&A[b.dataset.act];if(b.tagName==='INPUT'&&b.type==='checkbox'){fn&&fn(b.dataset.arg);return}e.preventDefault();fn&&fn(b.dataset.arg);return}
  if(e.target.matches('[data-scrim]'))closeSheet()});
 document.addEventListener('submit',e=>{const f=e.target.closest('[data-form]');if(f){e.preventDefault();submitForm(f.dataset.form,f.dataset.arg)}});
 document.addEventListener('input',e=>{const id=e.target.id;
