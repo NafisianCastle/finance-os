@@ -1,0 +1,22 @@
+# Finance OS
+
+> Finance OS is a free, open-source personal finance app for Bangladesh. It tracks income and spending in taka (BDT), keeps balances for cash, bKash, Nagad and bank accounts, and helps plan budgets, savings goals and debts. It runs in the browser, installs as an app (PWA), works offline, needs no account to start, and is available in English and Bangla.
+
+Data is stored on the user's own device; it is copied to the cloud only if the user creates an account and turns on sync. The app does not connect to bank, bKash or Nagad accounts directly; users add transactions themselves or paste a transaction SMS.
+
+## Pages
+
+- [Home (English)](https://finance-operating-system.vercel.app/): what the app does and how to start
+- [Home (Bangla)](https://finance-operating-system.vercel.app/bn)
+- [FAQ (English)](https://finance-operating-system.vercel.app/faq): free, offline, bKash and Nagad, data storage, installing on a phone
+- [FAQ (Bangla)](https://finance-operating-system.vercel.app/bn/faq)
+
+## Guides
+
+- [How to track your daily expenses in taka](https://finance-operating-system.vercel.app/guides/track-expenses-in-taka)
+- [How to make a simple monthly budget in Bangladesh](https://finance-operating-system.vercel.app/guides/monthly-budget-bangladesh)
+- Bangla versions of each guide are at the same path under /bn, e.g. https://finance-operating-system.vercel.app/bn/guides/track-expenses-in-taka
+
+## Optional
+
+- [Source code](https://github.com/NafisianCastle/finance-os)

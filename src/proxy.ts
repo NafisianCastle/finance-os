@@ -2,16 +2,18 @@ import { NextResponse, type NextRequest } from "next/server";
 import { PATH_LOCALE_HEADER } from "@/i18n/config";
 
 /**
- * The public landing pages take their language from the URL, whatever the
- * NEXT_LOCALE cookie says, so each language has one stable indexable URL:
- * / is English, /bn is Bangla.
+ * Public pages (landing, FAQ, guides) take their language from the URL,
+ * whatever the NEXT_LOCALE cookie says, so each language has one stable
+ * indexable URL: English at the plain path, Bangla under /bn.
  */
 export function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const isBangla = pathname === "/bn" || pathname.startsWith("/bn/");
   const requestHeaders = new Headers(request.headers);
-  requestHeaders.set(PATH_LOCALE_HEADER, request.nextUrl.pathname === "/bn" ? "bn" : "en");
+  requestHeaders.set(PATH_LOCALE_HEADER, isBangla ? "bn" : "en");
   return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
 export const config = {
-  matcher: ["/", "/bn"],
+  matcher: ["/", "/bn", "/bn/:path*", "/faq", "/guides/:path*"],
 };
