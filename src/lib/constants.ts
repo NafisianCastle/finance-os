@@ -1,6 +1,9 @@
 export const DEFAULT_CURRENCY = "BDT";
 export const DEFAULT_LOCALE = "bn-BD";
 
+/** Production origin; absolute URLs in metadata (canonical, hreflang) resolve against it. */
+export const SITE_URL = "https://finance-operating-system.vercel.app";
+
 export const SUPPORTED_CURRENCIES = [
   { code: "BDT", label: "Bangladeshi Taka (৳)" },
   { code: "USD", label: "US Dollar ($)" },
