@@ -24,6 +24,12 @@ export const metadata: Metadata = {
   // Public pages (the landing pages) override this to index.
   robots: { index: false, follow: true },
   manifest: "/manifest.json",
+  // Without these, browsers and Google fall back to /favicon.ico, which
+  // doesn't exist; search results show the site's favicon next to its link.
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: "/icon-192.png",
+  },
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Finance OS" },
 };
 
