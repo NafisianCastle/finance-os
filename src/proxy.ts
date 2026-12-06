@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { PATH_LOCALE_HEADER } from "@/i18n/config";
 
 /**
- * Public pages (landing, FAQ, guides) take their language from the URL,
+ * Public pages (landing, FAQ, guides, tools) take their language from the URL,
  * whatever the NEXT_LOCALE cookie says, so each language has one stable
  * indexable URL: English at the plain path, Bangla under /bn.
  */
@@ -15,5 +15,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/bn", "/bn/:path*", "/faq", "/guides/:path*"],
+  matcher: ["/", "/bn", "/bn/:path*", "/faq", "/guides/:path*", "/tools/:path*"],
 };
