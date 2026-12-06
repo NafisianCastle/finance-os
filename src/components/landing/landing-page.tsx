@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { HandCoins, Languages, PiggyBank, ShoppingCart, Wallet, WifiOff, Zap } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
+import { LandingJsonLd } from "./landing-json-ld";
 import { SignedInRedirect } from "./signed-in-redirect";
 
 const FEATURES = [
@@ -27,6 +28,7 @@ export async function LandingPage() {
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
+      <LandingJsonLd locale={locale} description={t("metaDescription")} />
       <SignedInRedirect />
       <a
         href="#content"

@@ -20,6 +20,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Finance OS",
   description: "Personal financial intelligence assistant",
+  // App screens hold private, per-device data and have nothing to rank.
+  // Public pages (the landing pages) override this to index.
+  robots: { index: false, follow: true },
   manifest: "/manifest.json",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Finance OS" },
 };
