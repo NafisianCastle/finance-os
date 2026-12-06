@@ -7,8 +7,13 @@ export type Guide = { title: string; description: string; summary: string; secti
  * Short how-to guides built around questions people search for. Each opens
  * with a direct answer (summary) that search and AI engines can quote.
  */
-export const GUIDES: Record<string, Record<Locale, Guide>> = {
+/** ISO dates; bump `updated` whenever a guide's text changes in either language. */
+type GuideDates = { published: string; updated: string };
+
+export const GUIDES: Record<string, GuideDates & Record<Locale, Guide>> = {
   "track-expenses-in-taka": {
+    published: "2026-12-06",
+    updated: "2026-12-06",
     en: {
       title: "How to track your daily expenses in taka",
       description:
@@ -77,6 +82,8 @@ export const GUIDES: Record<string, Record<Locale, Guide>> = {
     },
   },
   "monthly-budget-bangladesh": {
+    published: "2026-12-06",
+    updated: "2026-12-06",
     en: {
       title: "How to make a simple monthly budget in Bangladesh",
       description:

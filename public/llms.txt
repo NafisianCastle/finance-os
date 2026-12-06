@@ -17,6 +17,13 @@ Data is stored on the user's own device; it is copied to the cloud only if the u
 - [How to make a simple monthly budget in Bangladesh](https://finance-operating-system.vercel.app/guides/monthly-budget-bangladesh)
 - Bangla versions of each guide are at the same path under /bn, e.g. https://finance-operating-system.vercel.app/bn/guides/track-expenses-in-taka
 
+## Free calculators
+
+- [Zakat calculator (taka, nisab in bhori)](https://finance-operating-system.vercel.app/tools/zakat-calculator)
+- [Loan EMI calculator](https://finance-operating-system.vercel.app/tools/emi-calculator)
+- [Savings goal calculator](https://finance-operating-system.vercel.app/tools/savings-goal-calculator)
+- Bangla versions are at the same path under /bn, e.g. https://finance-operating-system.vercel.app/bn/tools/zakat-calculator
+
 ## Optional
 
 - [Source code](https://github.com/NafisianCastle/finance-os)

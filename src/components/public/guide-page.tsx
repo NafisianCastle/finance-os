@@ -17,22 +17,28 @@ export const guideStaticParams = () => Object.keys(GUIDES).map((slug) => ({ slug
 export async function guideMetadata({ params }: Props) {
   const { slug } = await params;
   const locale = (await getLocale()) as Locale;
-  const guide = GUIDES[slug]?.[locale];
+  const entry = GUIDES[slug];
+  const guide = entry?.[locale];
   if (!guide) return {};
-  return publicMetadata({
+  const metadata = publicMetadata({
     locale,
     enPath: `/guides/${slug}`,
     title: `${guide.title} | Finance OS`,
     description: guide.description,
     type: "article",
   });
+  return {
+    ...metadata,
+    openGraph: { ...metadata.openGraph, type: "article", publishedTime: entry.published, modifiedTime: entry.updated },
+  };
 }
 
 /** A short how-to that opens with a direct answer, marked up as an Article. */
 export async function GuidePage({ params }: Props) {
   const { slug } = await params;
   const locale = (await getLocale()) as Locale;
-  const guide = GUIDES[slug]?.[locale];
+  const entry = GUIDES[slug];
+  const guide = entry?.[locale];
   if (!guide) notFound();
   const t = await getTranslations("Landing");
   const enPath = `/guides/${slug}`;
@@ -46,12 +52,23 @@ export async function GuidePage({ params }: Props) {
           description: guide.description,
           inLanguage: locale,
           url: SITE_URL + localizedPath(locale, enPath),
+          datePublished: entry.published,
+          dateModified: entry.updated,
           publisher: { "@type": "Organization", name: "Finance OS", url: SITE_URL },
         }}
       />
       <article className="mx-auto max-w-3xl px-4 pb-20 pt-10">
         <p className="text-sm font-medium text-primary">{t("guidesTitle")}</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight">{guide.title}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          <time dateTime={entry.updated}>
+            {t("updatedOn", {
+              date: new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", { dateStyle: "long" }).format(
+                new Date(entry.updated)
+              ),
+            })}
+          </time>
+        </p>
         <p className="mt-6 text-lg">{guide.summary}</p>
         {guide.sections.map((section) => (
           <section key={section.heading} className="mt-10">

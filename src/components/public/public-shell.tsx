@@ -2,6 +2,7 @@ import { buttonVariants } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import { localizedPath } from "@/content/paths";
 import { GUIDES, GUIDE_SLUGS } from "@/content/guides";
+import { TOOLS, TOOL_SLUGS } from "@/content/tools";
 import { Languages } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
@@ -54,6 +55,11 @@ export async function PublicShell({ enPath, children }: { enPath: string; childr
           {GUIDE_SLUGS.map((slug) => (
             <Link key={slug} href={href(`/guides/${slug}`)} className="hover:text-foreground">
               {GUIDES[slug][locale].title}
+            </Link>
+          ))}
+          {TOOL_SLUGS.map((slug) => (
+            <Link key={slug} href={href(`/tools/${slug}`)} className="hover:text-foreground">
+              {TOOLS[slug][locale].title}
             </Link>
           ))}
         </nav>

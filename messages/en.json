@@ -1249,6 +1249,8 @@
     "faqMetaTitle": "Finance OS FAQ: free, offline expense tracker for Bangladesh",
     "faqMetaDescription": "Answers about Finance OS: is it free, does it work offline, can it track bKash and Nagad, where your data is stored, and how to install it on your phone.",
     "guidesTitle": "Money guides",
-    "startCta": "Try Finance OS free"
+    "startCta": "Try Finance OS free",
+    "updatedOn": "Updated {date}",
+    "toolsTitle": "Free money calculators"
   }
 }
