@@ -11,11 +11,13 @@ import { UpdateBanner } from "@/components/update-banner";
 import "./globals.css";
 import { Geist, Hind_Siliguri } from "next/font/google";
 import { cn } from "@/lib/utils";
+import { SITE_URL } from "@/lib/constants";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 const bengali = Hind_Siliguri({subsets:['bengali','latin'],weight:['400','500','600','700'],variable:'--font-bengali',display:'swap'});
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Finance OS",
   description: "Personal financial intelligence assistant",
   manifest: "/manifest.json",

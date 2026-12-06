@@ -1,5 +1,6 @@
-import { redirect } from "next/navigation";
+import { LandingPage } from "@/components/landing/landing-page";
+import { landingMetadata } from "@/components/landing/landing-metadata";
 
-export default function Home() {
-  redirect("/dashboard");
-}
+export const generateMetadata = () => landingMetadata("/");
+
+export default LandingPage;

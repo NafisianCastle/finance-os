@@ -1,12 +1,12 @@
 import { getRequestConfig } from "next-intl/server";
-import { cookies } from "next/headers";
-import { locales, defaultLocale, type Locale } from "./config";
+import { cookies, headers } from "next/headers";
+import { PATH_LOCALE_HEADER, resolveLocale } from "./config";
 
 export default getRequestConfig(async () => {
-  const cookieLocale = (await cookies()).get("NEXT_LOCALE")?.value;
-  const locale: Locale = locales.includes(cookieLocale as Locale)
-    ? (cookieLocale as Locale)
-    : defaultLocale;
+  const locale = resolveLocale(
+    (await headers()).get(PATH_LOCALE_HEADER),
+    (await cookies()).get("NEXT_LOCALE")?.value
+  );
 
   return {
     locale,
