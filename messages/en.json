@@ -1242,6 +1242,13 @@
     "step3_body": "Check reports, budgets and upcoming bills, and decide before you buy.",
     "ctaTitle": "Start tracking today",
     "ctaBody": "Free to use, private by default, and built for taka.",
-    "footer": "Finance OS: a local-first personal finance app for Bangladesh."
+    "footer": "Finance OS: a local-first personal finance app for Bangladesh.",
+    "navFaq": "FAQ",
+    "navGuides": "Guides",
+    "faqTitle": "Finance OS questions and answers",
+    "faqMetaTitle": "Finance OS FAQ: free, offline expense tracker for Bangladesh",
+    "faqMetaDescription": "Answers about Finance OS: is it free, does it work offline, can it track bKash and Nagad, where your data is stored, and how to install it on your phone.",
+    "guidesTitle": "Money guides",
+    "startCta": "Try Finance OS free"
   }
 }
