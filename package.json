@@ -25,7 +25,7 @@
     "dexie-react-hooks": "^4.4.0",
     "lucide-react": "^1.87.0",
     "next": "^16.4.6",
-    "next-intl": "^4.16.2",
+    "next-intl": "^4.16.3",
     "next-themes": "^0.4.6",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
