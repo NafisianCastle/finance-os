@@ -12,6 +12,7 @@ import "./globals.css";
 import { Geist, Hind_Siliguri } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { SITE_URL } from "@/lib/constants";
+import { ogImage } from "@/components/public/public-metadata";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 const bengali = Hind_Siliguri({subsets:['bengali','latin'],weight:['400','500','600','700'],variable:'--font-bengali',display:'swap'});
@@ -31,6 +32,9 @@ export const metadata: Metadata = {
     apple: "/icon-192.png",
   },
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Finance OS" },
+  // Preview for links to app screens; public pages set their own language's.
+  openGraph: { siteName: "Finance OS", images: ogImage("en") },
+  twitter: { card: "summary_large_image", images: ogImage("en") },
 };
 
 export const viewport: Viewport = {
