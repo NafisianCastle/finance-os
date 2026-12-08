@@ -9,7 +9,7 @@ import { AppLoadingScreen } from "@/components/app-loading-screen";
 import { SyncOnFocus } from "@/components/sync-on-focus";
 import { getDb } from "@/infrastructure/db/dexie/database";
 import { isSupabaseConfigured } from "@/infrastructure/supabase/client";
-import { pullRemoteChanges } from "@/infrastructure/sync/sync-queue";
+import { adoptLocalUserData, pullRemoteChanges } from "@/infrastructure/sync/sync-queue";
 import { stashPendingJoinCode } from "@/lib/pending-join";
 import { useAppStore } from "@/store/app-store";
 import { useNotificationStore } from "@/store/notification-store";
@@ -98,6 +98,13 @@ export default function MainLayout({
       // to /onboarding and reseeds duplicate default accounts.
       if (!profile?.onboardingComplete && authConfigured) {
         await pullRemoteChanges(userId, useAppStore.getState().groupId, null);
+        profile = await db.userProfiles.where("userId").equals(userId).first();
+      }
+
+      // Signed up after using the app signed out: take over that data
+      // (profile included) instead of onboarding again from scratch.
+      if (!profile?.onboardingComplete && authConfigured) {
+        await adoptLocalUserData(userId);
         profile = await db.userProfiles.where("userId").equals(userId).first();
       }
 
