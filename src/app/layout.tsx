@@ -25,6 +25,8 @@ export const metadata: Metadata = {
   // Public pages (the landing pages) override this to index.
   robots: { index: false, follow: true },
   manifest: "/manifest.json",
+  // Google Search Console ownership check for the URL-prefix property.
+  verification: { google: "gJVfmTK41ypSgzDrlICbW-oXsQvtCwzgR1BP3uVqiF4" },
   // Without these, browsers and Google fall back to /favicon.ico, which
   // doesn't exist; search results show the site's favicon next to its link.
   icons: {
