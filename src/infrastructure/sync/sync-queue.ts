@@ -7,6 +7,7 @@ import {
   SYNC_WINDOW_DAYS,
 } from "@/lib/constants";
 import { createClient } from "@/infrastructure/supabase/client";
+import { LOCAL_USER_ID } from "@/store/app-store";
 import type { BuyEvaluation, SyncQueueItem } from "@/infrastructure/db/dexie/schema";
 
 // Tables with a unique constraint other than the primary key — Supabase's
@@ -102,6 +103,39 @@ export async function repairAccountSync(userId: string) {
   }
 }
 
+/**
+ * Hands data created while signed out (userId LOCAL_USER_ID) to the user who
+ * just signed in. Without this, queued rows push user_id "local-user" into
+ * uuid columns and fail forever ("invalid input syntax for type uuid"), and
+ * the rows stay hidden from the signed-in user. Idempotent; safe to run on
+ * every sync. If the signed-in user already has a profile (e.g. they were
+ * onboarded again after signing in), it is kept and the local profile
+ * dropped, since user_profiles allows one row per user.
+ */
+export async function adoptLocalUserData(userId: string): Promise<void> {
+  if (!userId || userId === LOCAL_USER_ID) return;
+  const db = getDb();
+  const tables = [...new Set(Object.values(LOCAL_TABLES))].map((name) => (db as any)[name]);
+  await db.transaction("rw", [...tables, db.syncQueue], async () => {
+    const localProfiles = await db.userProfiles.where("userId").equals(LOCAL_USER_ID).toArray();
+    if (localProfiles.length && (await db.userProfiles.where("userId").equals(userId).count())) {
+      const dropIds = new Set(localProfiles.map((p) => p.id));
+      await db.syncQueue
+        .filter((q) => q.table === "user_profiles" && dropIds.has(q.recordId))
+        .delete();
+      await db.userProfiles.bulkDelete([...dropIds]);
+    }
+    for (const table of tables) {
+      await table.where("userId").equals(LOCAL_USER_ID).modify({ userId });
+    }
+    await db.syncQueue
+      .filter((q) => q.payload?.user_id === LOCAL_USER_ID)
+      .modify((q) => {
+        q.payload.user_id = userId;
+      });
+  });
+}
+
 // Cap per-request batch size — condenses dozens of queued mutations (e.g.
 // after a day offline) into a handful of HTTP round-trips instead of one
 // request per item, cutting network overhead and battery drain on reconnect.
@@ -114,6 +148,7 @@ export async function processSyncQueue(
   const supabase = createClient();
   if (!supabase) return { pushed: 0, errors: 0 };
 
+  await adoptLocalUserData(userId);
   const db = getDb();
   const items = await db.syncQueue.orderBy("createdAt").limit(SYNC_BATCH_SIZE).toArray();
   let pushed = 0;
