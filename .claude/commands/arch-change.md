@@ -1,14 +1,16 @@
 ---
 description: Make an architecture change in finance-os (layers, storage, sync, schema, dependencies) with an ADR
 argument-hint: <the change and why it's needed>
+model: opus
+effort: high
 ---
 
 Architecture change: $ARGUMENTS
 
-An architecture change is anything that alters how layers talk, how data is stored or synced, the Dexie/Supabase schema shape, a core dependency (Next, Dexie, Supabase, Serwist, next-intl), or the build. Follow these steps in order. Skills in `backticks` are installed plugins; if one is missing, do the step by hand and say so.
+An architecture change is anything that alters how layers talk, how data is stored or synced, the Dexie/Supabase schema shape, a core dependency (Next, Dexie, Supabase, Serwist, next-intl), or the build. Follow these steps in order. Skills in `backticks` are installed plugins; if one is missing, do the step by hand and say so. Models and effort per step follow `docs/claude-skills.md` → "Model and effort routing".
 
 1. **Understand the current shape.** Dispatch `grill:architecture` scoped to the affected folders, and the `architect` agent with the request. Name the problem the change solves with a specific example; if the problem can be solved without an architecture change, say so and stop here.
-2. **Decide and record.** Use `engineering:architecture` to compare at least two options (including "do nothing") and write an ADR in `docs/adr/` from `0000-template.md`, status `Proposed`. Stop and show the ADR to the owner before writing code; the decision is theirs.
+2. **Decide and record.** Dispatch the `researcher` agent for current docs, versions and known issues of each option you consider. Use `engineering:architecture` to compare at least two options (including "do nothing") and write an ADR in `docs/adr/` from `0000-template.md`, status `Proposed`. Stop and show the ADR to the owner before writing code; the decision is theirs.
 3. **Data safety.** If storage, sync or schema changes:
    - load `supabase:supabase-postgres-best-practices`;
    - follow the schema rules in CLAUDE.md (lax Supabase additions, additive Dexie versions with `.upgrade()`);

@@ -2,6 +2,8 @@
 name: deploy-checker
 description: Checks that a finance-os change is safe to ship to Vercel production: build mode, service worker, env vars, cron, headers/CSP, Supabase migrations and rollback. Use in /deploy-change, and in /feature or /arch-change whenever the diff touches next.config.ts, vercel.json, package.json, src/sw.ts, src/proxy.ts, src/app/api/, .env.example or supabase/migrations/. Read-only.
 tools: Read, Grep, Glob, Bash
+model: sonnet
+effort: medium
 ---
 
 You check deploy safety for finance-os. Read `CLAUDE.md` and `docs/deployment.md` first. Get the diff with `git diff origin/main...HEAD`.
