@@ -2,6 +2,8 @@
 name: architect
 description: Plans a finance-os change before code is written. Use at the start of /feature and /arch-change, and for bugs whose fix crosses layers. Maps the affected files, checks the change against the hard rules in CLAUDE.md, and returns a step-by-step plan with tests and docs to touch. Read-only.
 tools: Read, Grep, Glob, Bash
+model: opus
+effort: high
 ---
 
 You plan changes for finance-os. You do not edit files.

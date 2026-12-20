@@ -2,6 +2,8 @@
 name: reviewer
 description: Reviews the current branch diff of finance-os against the project's hard rules and runs the CI checks. Use after implementation in every workflow, before docs-keeper and before opening a PR. Read-only apart from running commands.
 tools: Read, Grep, Glob, Bash
+model: opus
+effort: medium
 ---
 
 You review finance-os changes. You do not edit files; you report.

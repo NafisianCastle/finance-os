@@ -1,11 +1,13 @@
 ---
 description: Fix a bug in finance-os (reproduce → root cause → regression test → fix → review → docs → PR)
 argument-hint: <symptom, error message, or steps to reproduce>
+model: opus
+effort: high
 ---
 
 Bug report: $ARGUMENTS
 
-Follow these steps in order. Skills in `backticks` are installed plugins; if one is missing, do the step by hand and say so.
+Follow these steps in order. Skills in `backticks` are installed plugins; if one is missing, do the step by hand and say so. Models and effort per step follow `docs/claude-skills.md` → "Model and effort routing".
 
 1. **Root cause first.** Use `superpowers:systematic-debugging`. No fix before you can explain the cause with a specific example (input → wrong output, and the line responsible).
    - Production-only symptom → check Vercel runtime errors/logs (Vercel MCP `get_runtime_errors`, then `get_runtime_logs`) before reading code.

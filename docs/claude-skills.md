@@ -8,6 +8,42 @@ Review of every skill installed in the owner's Claude account (December 2026), j
 
 Where two skills overlap, one is chosen so the workflows don't run the same check twice.
 
+## Model and effort routing
+
+Each command and project agent sets `model:` and `effort:` in its frontmatter, so the right model runs without anyone choosing. A command's setting applies to the main session for that turn; an agent's setting applies only to that agent. Aliases (`opus`, `sonnet`, `haiku`) are used so the setting follows the latest model of each family (today Opus 5.5, Sonnet 5.5, Haiku 5.5).
+
+### Defaults by task type
+
+| Task type | Where it runs | Model | Effort | Skills used |
+|---|---|---|---|---|
+| Research / lookup | `researcher` agent | haiku | low | — (web + repo search) |
+| Planning | `architect` agent; `/arch-change` | opus | high | `superpowers:brainstorming`, `superpowers:writing-plans`, `engineering:architecture` (ADR), `grill:architecture` |
+| Implementation | `/feature` main session | sonnet | high | `superpowers:test-driven-development`, `superpowers:subagent-driven-development`, domain skills (`supabase:*`, `ui-ux-pro-max:ui-styling`, `design:ux-copy`, `dataviz`) |
+| Bug fix | `/bugfix` main session | opus | high | `superpowers:systematic-debugging`, `superpowers:test-driven-development`, `grill:edge-cases`, `engineering:incident-response` (outage only) |
+| Deploy change | `/deploy-change` main session; `deploy-checker` agent | sonnet | medium | `engineering:deploy-checklist`, `claude-seo:seo-technical` (after merge) |
+| Review | `reviewer` agent | opus | medium | `superpowers:receiving-code-review`, `/simplify`, `/security-review` (auth, sync, API, CSP) |
+| Docs | `docs-keeper` agent | sonnet | low | — (Documentation rule in `CLAUDE.md`) |
+| Before every PR | main session | (inherits) | (inherits) | `superpowers:verification-before-completion`, `superpowers:finishing-a-development-branch` |
+| SEO work on public pages only | main session | sonnet | medium | the `claude-seo` skills marked Use below |
+
+### Difficulty tiers: when to move up or down
+
+The defaults fit a normal task. Override per dispatch with the Agent tool's `model` / `effort` parameters, or `/model` and `/effort` in the main session.
+
+| Tier | Signs | Change |
+|---|---|---|
+| Easy | One file, copy or config tweak, known cause, docs-only | Drop one step: opus → sonnet, or high → medium. Research stays haiku/low. |
+| Normal | One layer, clear request, existing pattern to follow | Use the defaults. |
+| Hard | Crosses layers, touches synced data or a Dexie/Supabase migration, cause still unknown after one pass, auth/RLS, a sync race | Planning and debugging: opus at `xhigh`. Implementation: opus at high. Research with several conflicting sources: sonnet at medium. |
+
+Example: "the budget total is wrong after editing a transfer" starts as `/bugfix` on opus/high. If the first root-cause pass shows the bug is in how `sync-queue.ts` replays edits from two devices, it is Hard: re-dispatch `architect` with `effort: xhigh` before writing the fix. A typo in `messages/bn.json` is Easy: run `/bugfix` but switch to sonnet/medium.
+
+Rules:
+- Never use `max` effort by default. Use it only when the owner asks, or after `xhigh` has failed twice on the same problem; say so in the PR.
+- Move up one step at a time, and only after a real miss (a wrong root cause, a review finding that was a false alarm, a failing check you can't explain). Don't start Hard tasks at `max`.
+- `fable` (Fable 5.2) is not used by default; the owner can opt in per task.
+- A per-dispatch override and the `CLAUDE_CODE_EFFORT_LEVEL` env var win over frontmatter; an organization effort cap still applies.
+
 ## superpowers — process backbone
 
 | Skill | Verdict | Why |

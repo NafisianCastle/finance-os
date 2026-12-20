@@ -14,7 +14,7 @@ Every change goes through one of four entry points. Pick the one that matches th
 | Architecture change (layers, sync, storage, schema, dependencies) | `/arch-change <what>` | "move reports to a web worker" |
 | Deployment / infra change (Vercel, env vars, cron, headers, service worker, Supabase project) | `/deploy-change <what>` | "add a second cron job" |
 
-The commands live in `.claude/commands/`, the project agents in `.claude/agents/`, and the reasoning for which installed skills are used is in `docs/claude-skills.md`. If a change spans several types, run the heavier one (arch-change > feature > bugfix) and include the other's checks.
+The commands live in `.claude/commands/`, the project agents in `.claude/agents/`, and the reasoning for which installed skills are used is in `docs/claude-skills.md`. Each command and agent sets its own `model:` and `effort:` by task type (planning, research, implementation, bugfix, review, docs); when to go up or down a tier is in `docs/claude-skills.md` → "Model and effort routing". Use the `researcher` agent for any fact that can go stale instead of answering from memory. If a change spans several types, run the heavier one (arch-change > feature > bugfix) and include the other's checks.
 
 Working style (owner's standing preferences):
 - State assumptions before coding. If a request has two readings, name both and pick one.
