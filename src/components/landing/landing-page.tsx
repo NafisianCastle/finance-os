@@ -8,7 +8,7 @@ import { JsonLd } from "@/components/public/json-ld";
 import { PublicShell } from "@/components/public/public-shell";
 import { localizedPath } from "@/content/paths";
 import type { Locale } from "@/i18n/config";
-import { SITE_URL } from "@/lib/constants";
+import { COMPANY, SITE_URL } from "@/lib/constants";
 import { SignedInRedirect } from "./signed-in-redirect";
 
 const FEATURES = [
@@ -41,6 +41,7 @@ export async function LandingPage() {
           isAccessibleForFree: true,
           offers: { "@type": "Offer", price: "0", priceCurrency: "BDT" },
           countriesSupported: "BD",
+          publisher: COMPANY,
         }}
       />
       <SignedInRedirect />

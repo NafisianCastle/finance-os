@@ -1,4 +1,5 @@
 import { buttonVariants } from "@/components/ui/button";
+import { COMPANY } from "@/lib/constants";
 import type { Locale } from "@/i18n/config";
 import { localizedPath } from "@/content/paths";
 import { GUIDES, GUIDE_SLUGS } from "@/content/guides";
@@ -64,6 +65,15 @@ export async function PublicShell({ enPath, children }: { enPath: string; childr
           ))}
         </nav>
         <p className="mt-4 text-center">{t("footer")}</p>
+        <p className="mt-1 text-center">
+          {t.rich("companyBy", {
+            company: (chunks) => (
+              <a href={COMPANY.url} className="hover:text-foreground hover:underline">
+                {chunks}
+              </a>
+            ),
+          })}
+        </p>
       </footer>
     </div>
   );

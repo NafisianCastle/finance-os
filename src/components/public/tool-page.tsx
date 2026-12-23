@@ -2,7 +2,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { localizedPath } from "@/content/paths";
 import { TOOLS, TOOL_SLUGS, type ToolSlug } from "@/content/tools";
 import type { Locale } from "@/i18n/config";
-import { SITE_URL } from "@/lib/constants";
+import { COMPANY, SITE_URL } from "@/lib/constants";
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -47,6 +47,7 @@ export async function ToolPage({ params }: Props) {
           operatingSystem: "Any (web browser)",
           isAccessibleForFree: true,
           offers: { "@type": "Offer", price: "0", priceCurrency: "BDT" },
+          publisher: COMPANY,
         }}
       />
       <article className="mx-auto max-w-3xl px-4 pb-20 pt-10">
