@@ -2,7 +2,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { GUIDES } from "@/content/guides";
 import { localizedPath } from "@/content/paths";
 import type { Locale } from "@/i18n/config";
-import { SITE_URL } from "@/lib/constants";
+import { COMPANY, SITE_URL } from "@/lib/constants";
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -54,7 +54,7 @@ export async function GuidePage({ params }: Props) {
           url: SITE_URL + localizedPath(locale, enPath),
           datePublished: entry.published,
           dateModified: entry.updated,
-          publisher: { "@type": "Organization", name: "Finance OS", url: SITE_URL },
+          publisher: COMPANY,
         }}
       />
       <article className="mx-auto max-w-3xl px-4 pb-20 pt-10">
